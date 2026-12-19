@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('overlay', {
   onUpdate: (cb) => ipcRenderer.on('update', (_e, u) => cb(u)),
   report: () => ipcRenderer.invoke('report'),
   reportError: (m) => ipcRenderer.send('renderer-error', m),
+  resetSession: () => ipcRenderer.send('reset-session'),
   hide: () => ipcRenderer.send('hide'),
   quit: () => ipcRenderer.send('quit'),
   onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),

@@ -144,15 +144,59 @@
   // Client.txt parsing. Matches "] : Name (Class) is now level 12" and localized variants ending in the level.
   const LEVEL_RE = /\] : ([^\s()]+) \(([^)]+)\) [^\d]*?(\d{1,3})\s*\.?\s*$/;
   const AREA_RE = /Generating level (\d+) area "([^"]+)"/;
+  const TIME_RE = /^(\d{4})\/(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d)/;
+  const DEATH_RE = /\] : (\S+) has been slain\.?\s*$/;
+  function lineTime(line) {
+    const t = TIME_RE.exec(line);
+    return t ? new Date(+t[1], +t[2] - 1, +t[3], +t[4], +t[5], +t[6]).getTime() : null;
+  }
   function parseLine(line) {
     let m = LEVEL_RE.exec(line);
     if (m) {
       const level = parseInt(m[3], 10);
-      if (level >= 1 && level <= 100) return { type: 'level', name: m[1], cls: m[2], level };
+      if (level >= 1 && level <= 100) return { type: 'level', name: m[1], cls: m[2], level, time: lineTime(line) };
     }
     m = AREA_RE.exec(line);
-    if (m) return { type: 'area', areaLevel: parseInt(m[1], 10), areaId: m[2] };
+    if (m) return { type: 'area', areaLevel: parseInt(m[1], 10), areaId: m[2], time: lineTime(line) };
+    m = DEATH_RE.exec(line);
+    if (m) return { type: 'death', name: m[1], time: lineTime(line) };
     return null;
+  }
+
+  // Zone level compared with yours. Outside the safe range the game gives less experience.
+  function zoneCheck(areaLevel, areaId, level) {
+    if (!areaLevel || !level || /town|hideout/i.test(areaId || '')) return null;
+    const safe = 3 + Math.floor(level / 16);
+    const diff = areaLevel - level;
+    if (diff > safe) return { kind: 'high', diff, text: `Zone level ${areaLevel}: ${diff} above you. Monsters hit harder and you get less experience.` };
+    if (-diff > safe) return { kind: 'low', diff, text: `Zone level ${areaLevel}: ${-diff} below you. You get less experience: move on.` };
+    return null;
+  }
+
+  // Session stats from live log events (since the overlay started or the last reset).
+  function newSession(now, level) { return { start: now, startLevel: level || null, level: level || null, deaths: 0, acts: {}, zones: 0 }; }
+  function sessionUpdate(sess, ev, name) {
+    if (!sess) return sess;
+    const t = ev.time || Date.now();
+    if (ev.type === 'level' && (!name || ev.name === name)) { if (sess.startLevel == null) sess.startLevel = ev.level - 1; sess.level = ev.level; }
+    else if (ev.type === 'death' && (!name || ev.name === name)) sess.deaths++;
+    else if (ev.type === 'area') {
+      sess.zones++;
+      const a = /^G(\d+)_/i.exec(ev.areaId || '');
+      if (a && !sess.acts[a[1]]) sess.acts[a[1]] = t;
+    }
+    sess.last = t;
+    return sess;
+  }
+  function sessionSummary(sess, now) {
+    if (!sess) return null;
+    const hours = Math.max((now - sess.start) / 3600000, 1 / 60);
+    const gained = sess.level != null && sess.startLevel != null ? sess.level - sess.startLevel : 0;
+    const acts = Object.keys(sess.acts).map(Number).sort((a, b) => a - b).map((a, i, arr) => {
+      const end = arr[i + 1] != null ? sess.acts[arr[i + 1]] : null;
+      return { act: a, minutes: Math.round(((end || now) - sess.acts[a]) / 60000), current: end == null };
+    });
+    return { minutes: Math.round((now - sess.start) / 60000), gained, perHour: Math.round(gained / hours * 10) / 10, deaths: sess.deaths, zones: sess.zones, acts };
   }
 
   // What changes between two levels (level-up notification).
@@ -227,6 +271,6 @@
     return hit ? hit[0] : null;
   }
 
-  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase, nextPhase, phaseChanges };
+  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase, nextPhase, phaseChanges, zoneCheck, newSession, sessionUpdate, sessionSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

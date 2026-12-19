@@ -118,3 +118,8 @@ button.link { background: none; border: none; color: var(--gold); padding: 0 2px
 .phasebox .add, .phasebox li.add { color: #9fd89f; } .phasebox .remove, .phasebox li.remove { color: #ff8a7a; }
 .phasebox input:checked + span { text-decoration: line-through; opacity: .6; }
 #hdr-phase.soon { color: var(--gold); }
+/* Zone warning */
+.zone { margin: 6px 8px 0; padding: 4px 8px; border-radius: 5px; font-size: 12px; }
+.zone.high { color: #ffb0a5; background: rgba(224,87,74,.15); border: 1px solid #7a3f38; }
+.zone.low { color: var(--gold); background: rgba(217,164,65,.1); border: 1px solid #7a6233; }
+body.compact .zone { display: none; }

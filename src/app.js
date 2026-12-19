@@ -43,6 +43,10 @@ function render() {
   $('hdr-next').className = 'chip ' + rec.pick + ($('hdr-next').classList.contains('flash') ? ' flash' : '');
   $('hdr-next').title = rec.reason;
 
+  const zone = L.zoneCheck(st.areaLevel, st.areaId, st.level || null);
+  $('zone').className = zone ? 'zone ' + zone.kind : 'hidden';
+  $('zone').textContent = zone ? zone.text : '';
+
   const needSetup = !c.attrsConfirmed;
   $('setup').classList.toggle('hidden', !needSetup);
   $('attr-card').classList.toggle('unconfirmed', needSetup);
@@ -258,9 +262,19 @@ function parseAiGuide(text) {
   return sections.filter(x => x.items.length || sections.length === 1);
 }
 
+function sessionBox() {
+  const sum = L.sessionSummary(S.state.session, Date.now());
+  if (!sum || !S.state.logPath && !S.state.level) return '';
+  const h = (m) => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+  let html = `<h4>This session <button class="link" data-reset-session="1">reset</button></h4><div class="kv">Time ${h(sum.minutes)} · levels gained ${sum.gained}${sum.minutes >= 10 ? ` (${sum.perHour}/hour)` : ''} · deaths ${sum.deaths} · zones ${sum.zones}</div>`;
+  if (sum.acts.length) html += '<div class="small">Time per act: ' + sum.acts.map(a => `Act ${a.act} ${h(a.minutes)}${a.current ? ' (now)' : ''}`).join(' · ') + '</div>';
+  return html;
+}
+
 function renderNotes(phase) {
   let html = `<h3>${esc(phase.label)}</h3><ul>` + (phase.notes || []).map(n => `<li>${rich(n)}</li>`).join('') + '</ul>';
   if (BUILD.campaignRewards) html += '<h4>Campaign rewards</h4><ul>' + BUILD.campaignRewards.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('') + '</ul>';
+  html += sessionBox();
   html += `<div class="small">Passive tree: follow it on the build page (variant ${esc(phase.label)}): ${link(BUILD.source, BUILD.source)}</div>`;
   setHTML($('tab-notes'), html);
 }
@@ -423,6 +437,8 @@ function bind() {
     document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('hidden', x.id !== 'tab-' + activeTab));
   });
+  $('tab-notes').addEventListener('click', e => { if (e.target.dataset.resetSession && window.overlay.resetSession) window.overlay.resetSession(); });
+  setInterval(() => { if (BUILD) render(); }, 60000);
   $('tab-gems').addEventListener('change', e => { const id = e.target.dataset.pcheck; if (id) setPhaseCheck(id, e.target.checked); });
   $('tab-gems').addEventListener('click', e => { if (e.target.dataset.phide) setPhaseCheck(null); });
   $('tab-item').addEventListener('click', e => {

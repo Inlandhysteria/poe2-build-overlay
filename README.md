@@ -36,6 +36,10 @@ https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the b
 
 A few levels before the build changes phase (see Look-ahead in Settings, minimum 3), the Gems tab shows what will change: skills to add or remove and supports to swap or upgrade. When the new phase starts, the list becomes a checklist; ticks are saved with the build.
 
+## Zone warning and session stats
+
+From Client.txt the overlay knows the level of the zone you enter. If it is outside the range where the game gives full experience (3 + your level / 16 levels), a line warns you. The Notes tab shows this session: time, levels gained, levels per hour, deaths and time per act.
+
 ## Item check
 
 In the game hover an item and press **Ctrl+C**. The desktop overlay notices the copied item and opens the **Item** tab; on the web version paste it (Ctrl+V). It shows:

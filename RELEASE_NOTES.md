@@ -1,2 +1,3 @@
-- Next phase warning: a few levels before the build changes phase, the Gems tab lists the gems and supports to add, remove or upgrade (the phase name in the title bar turns gold).
-- When the new phase starts, the same list becomes a checklist to tick off as you change your gems. It is saved with the build.
+- Zone warning: when the zone is too far above or below your level (where the game starts giving less experience) a red or gold line tells you.
+- Session stats in the Notes tab: play time, levels gained and levels per hour, deaths, zones and time spent in each act. "reset" starts a new count.
+- Deaths are counted from the "has been slain" lines of Client.txt.

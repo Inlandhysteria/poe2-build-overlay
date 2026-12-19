@@ -3,12 +3,14 @@ const L = require('../src/logic');
 const build = require('../builds/cyclone-duelist.json');
 const data = require('../data/gamedata.json');
 
-assert.deepStrictEqual(L.parseLine('2026/12/17 20:01:02 1234 abcd [INFO Client 5678] : therealswordland (Duelist) is now level 12'),
+const noTime = (r) => { if (r) delete r.time; return r; };
+assert.deepStrictEqual(noTime(L.parseLine('2026/12/17 20:01:02 1234 abcd [INFO Client 5678] : therealswordland (Duelist) is now level 12')),
   { type: 'level', name: 'therealswordland', cls: 'Duelist', level: 12 });
+assert.strictEqual(L.parseLine('2026/12/17 20:01:02 1234 abcd [INFO Client 5678] : therealswordland (Duelist) is now level 12').time, new Date(2026, 11, 17, 20, 1, 2).getTime());
 assert.strictEqual(L.parseLine('x [INFO Client 5678] : Exile (Master at Arms) is now level 70').level, 70);
 assert.strictEqual(L.parseLine('x [INFO Client 5678] @From Tizio: wtb 12'), null);
 assert.strictEqual(L.parseLine('x [INFO Client 5678] #Pippo: (Duelist) ho 12'), null);
-assert.deepStrictEqual(L.parseLine('x [DEBUG Client 1] Generating level 15 area "G1_7" with seed 1'), { type: 'area', areaLevel: 15, areaId: 'G1_7' });
+assert.deepStrictEqual(noTime(L.parseLine('x [DEBUG Client 1] Generating level 15 area "G1_7" with seed 1')), { type: 'area', areaLevel: 15, areaId: 'G1_7' });
 
 assert.strictEqual(L.gemStatRequirement(90, 50), 86);
 assert.strictEqual(L.findGem(data, 'Living Lightning').name, 'Living Lightning I');
@@ -79,3 +81,22 @@ console.log('items OK');
   assert.strictEqual(L2.nextPhase(build, 20).inLevels, 3); assert.strictEqual(L2.nextPhase(build, 30), null);
 }
 console.log('phases OK');
+
+// Zone warnings and session stats
+{
+  assert.strictEqual(L.zoneCheck(20, 'G2_1', 12).kind, 'high');
+  assert.strictEqual(L.zoneCheck(14, 'G2_1', 12), null);
+  assert.strictEqual(L.zoneCheck(1, 'G1_town', 30), null);
+  assert.deepStrictEqual(noTime(L.parseLine('2026/12/17 20:01:02 1 a [INFO Client 1] : Bob has been slain.')), { type: 'death', name: 'Bob' });
+  assert.strictEqual(L.parseLine('x [INFO Client 1] @From Tizio: Bob has been slain.'), null);
+  const t0 = 1e12, sess = L.newSession(t0, 10);
+  L.sessionUpdate(sess, { type: 'area', areaId: 'G1_1', time: t0 }, 'Bob');
+  L.sessionUpdate(sess, { type: 'level', name: 'Bob', level: 11, time: t0 + 1 }, 'Bob');
+  L.sessionUpdate(sess, { type: 'death', name: 'Al', time: t0 + 2 }, 'Bob');
+  L.sessionUpdate(sess, { type: 'death', name: 'Bob', time: t0 + 3 }, 'Bob');
+  L.sessionUpdate(sess, { type: 'area', areaId: 'G2_1', time: t0 + 30 * 60000 }, 'Bob');
+  const sum = L.sessionSummary(sess, t0 + 60 * 60000);
+  assert.strictEqual(sum.gained, 1); assert.strictEqual(sum.perHour, 1); assert.strictEqual(sum.deaths, 1);
+  assert.deepStrictEqual(sum.acts, [{ act: 1, minutes: 30, current: false }, { act: 2, minutes: 30, current: true }]);
+}
+console.log('session OK');

@@ -10,7 +10,7 @@
   };
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   let config = { ...DEFAULTS, ...load(CFG, {}) };
-  const state = { level: null, name: null, cls: null, logPath: null, logStatus: canReadFiles() ? 'not connected: press Browse and pick Client.txt' : 'not loaded: press Browse and pick Client.txt (this browser reads it once; Chrome/Edge follow it live)' };
+  const state = { level: null, name: null, cls: null, logPath: null, areaLevel: null, areaId: null, session: null, logStatus: canReadFiles() ? 'not connected: press Browse and pick Client.txt' : 'not loaded: press Browse and pick Client.txt (this browser reads it once; Chrome/Edge follow it live)' };
   const listeners = { state: [], levelup: [], switched: [] };
   const emit = (ch, p) => listeners[ch].forEach(f => f(p));
   const push = () => emit('state', { state, config, clickThrough: false });
@@ -49,7 +49,14 @@
     partial = lines.pop();
     for (const line of lines) {
       const ev = window.Logic.parseLine(line);
-      if (!ev || ev.type !== 'level') continue;
+      if (!ev) continue;
+      if (live) {
+        if (!state.session) state.session = window.Logic.newSession(Date.now(), state.level);
+        if (state.session.startLevel == null && state.level) state.session.startLevel = state.level;
+        window.Logic.sessionUpdate(state.session, ev, config.character || state.name);
+      }
+      if (ev.type === 'area') { state.areaLevel = ev.areaLevel; state.areaId = ev.areaId; continue; }
+      if (ev.type !== 'level') continue;
       const other = live && window.Logic.buildForCharacter(config, ev.name);
       if (other) { useBuild(other).then(() => listeners.switched.forEach(f => f({ id: other, name: ev.name }))); }
       if (config.character && ev.name !== config.character && !other) continue;
@@ -168,6 +175,7 @@
     report: async () => [`PoE2 Build Overlay web, ${location.href}`, `Log: ${state.logStatus} · ${state.logPath || '-'} · level ${state.level || '-'}`,
       `Build: ${config.activeBuild} · imported ${Object.keys(load(UB, {})).length}`, 'Recent errors:', ...(errors.length ? errors : ['none'])].join('\n'),
     reportError: (m) => { errors.push(new Date().toISOString().slice(11, 19) + ' ' + String(m).slice(0, 500)); if (errors.length > 15) errors.shift(); },
+    resetSession: () => { state.session = window.Logic.newSession(Date.now(), state.level); push(); },
     clickThrough: () => {}, hoverBar: () => {}, showFile: () => {}, hide: () => {}, quit: () => {},
     openExternal: (url) => { try { const u = new URL(url); if (/^https?:$/.test(u.protocol)) window.open(u.toString(), '_blank', 'noopener'); } catch { /* ignore */ } },
     importBuild: importText,

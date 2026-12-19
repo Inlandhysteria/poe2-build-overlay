@@ -45,7 +45,8 @@ process.on('uncaughtException', (e) => { noteError('main', e); console.error(e);
 let config = loadConfig();
 let win = null;
 let clickThrough = false;
-const state = { level: null, name: null, cls: null, areaLevel: null, areaId: null, logPath: null, logStatus: 'not found' };
+const state = { level: null, name: null, cls: null, areaLevel: null, areaId: null, logPath: null, logStatus: 'not found', session: null };
+state.session = Logic.newSession(Date.now(), null);
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const updater = Updater.create({ version: VERSION, onChange: (u) => send('update', u) });
 const gamedata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gamedata.json'), 'utf8'));
@@ -117,6 +118,10 @@ function useBuild(id) {
   saveConfig();
 }
 function handleEvent(ev, live) {
+  if (live) {
+    if (state.session.startLevel == null && state.level) state.session.startLevel = state.level;
+    Logic.sessionUpdate(state.session, ev, config.character || state.name);
+  }
   if (ev.type === 'level') {
     // A character linked to another build levelled up: switch to that build.
     const other = live && Logic.buildForCharacter(config, ev.name);
@@ -404,6 +409,7 @@ ipcMain.handle('report', () => {
     'Recent errors:', ...(recentErrors.length ? recentErrors : ['none']),
   ].join('\n');
 });
+ipcMain.on('reset-session', () => { state.session = Logic.newSession(Date.now(), state.level); pushState(); });
 ipcMain.on('show-file', (_e, p) => { if (p) shell.showItemInFolder(p); });
 
 // Development only: OVERLAY_SNAPSHOT=<dir> saves screenshots of the window, then quits.
