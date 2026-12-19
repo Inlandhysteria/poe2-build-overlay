@@ -14,10 +14,21 @@ for f in glob.glob('/home/user/pob2/src/Data/Skills/*.lua'):
             reqs[int(x.group(1))]=int(x.group(2))
         if reqs: lvl[m.group(1)]=[reqs[k] for k in sorted(reqs)][:20]
 pobgems=open('/home/user/pob2/src/Data/Gems.lua',encoding='utf-8').read()
-wreq={}
+# Several entries share a name (weapon variants granted by uniques/ascendancies). Keep the base gem,
+# except default attacks (Mace Strike...), whose variants together list the weapons they work with.
+ents={}
 for m in re.finditer(r'\t\tname = "([^"]+)",(.*?)\n\t\},',pobgems,re.S):
-    w=re.search(r'weaponRequirements = "([^"]*)"',m.group(2))
-    if w: wreq[m.group(1)]=w.group(1)
+    ents.setdefault(m.group(1),[]).append(m.group(2))
+def weapon_req(bodies):
+    if any('PlayerDefault' in b for b in bodies):
+        u=[]
+        for b in bodies:
+            w=re.search(r'weaponRequirements = "([^"]*)"',b)
+            if w: u+= [x for x in w.group(1).split(', ') if x not in u]
+        return ', '.join(u) or None
+    w=re.search(r'weaponRequirements = "([^"]*)"',bodies[0])
+    return w.group(1) if w else ('Buckler' if 'active_blocking = true' in bodies[0] else None)
+wreq={n:r for n,b in ents.items() if (r:=weapon_req(b))}
 gems={}
 for k,v in g.items():
     b=v.get('base_item')

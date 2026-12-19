@@ -243,6 +243,7 @@ function toBuild(raw, data, L) {
   Object.entries(setSkills).sort((a, b) => b[0] - a[0]).forEach(([n, set]) => wsItems.unshift(`Weapon set ${n}: ${[...set].join(', ')}`));
   guide.push({ title: 'Weapon sets', items: wsItems });
   if (raw.passiveNotes && raw.passiveNotes.length) guide.push({ title: 'Passive tree and ascendancy (from the build page)', items: raw.passiveNotes.slice(0, 30) });
+  guide.push(...analyse(phases, data, L, weapon, raw));
 
   return {
     build: {
@@ -259,6 +260,66 @@ function toBuild(raw, data, L) {
     },
     warnings,
   };
+}
+
+// Guide sections computed by crossing the build with the game data (no web research).
+function analyse(phases, data, L, mainWeapon, raw) {
+  const out = [];
+  const last = phases[phases.length - 1];
+  if (!last) return out;
+  const weaponsOf = (g) => (g && g.weapon ? g.weapon.split(',').map(x => x.trim()) : []);
+  const name = (n) => { const g = L.findGem(data, n); return g ? (Object.keys(data.gems).find(k => data.gems[k] === g) || n) : n; };
+
+  // Weapons each weapon set has to hold, from the skills bound to it.
+  const bySet = {};
+  for (const sk of last.skills) {
+    const g = L.findGem(data, sk.gem);
+    const w = weaponsOf(g);
+    if (!w.length || /any/i.test(w.join(' '))) continue;
+    const set = sk.set || 1;
+    (bySet[set] = bySet[set] || []).push({ gem: name(sk.gem), w });
+  }
+  const items = [];
+  for (const set of Object.keys(bySet).sort()) {
+    const needs = bySet[set].map(x => `${x.gem} needs ${x.w.join(' or ')}`);
+    items.push(`**Weapon set ${set}**: ${needs.join('; ')}.`);
+    const shared = bySet[set].reduce((acc, x) => acc.filter(w => x.w.includes(w)), bySet[set][0].w);
+    if (bySet[set].length > 1 && !shared.length) items.push(`Set ${set} combines different weapon types: hold one of each (for example main hand + off hand), or move a skill to another set.`);
+    if (+set > 1 && mainWeapon && !bySet[set].some(x => x.w.includes(mainWeapon))) items.push(`Set ${set} does not use your main weapon (${mainWeapon}): its weapons are there to enable the skills above, so their own damage stats matter little unless those skills deal damage with them. Their attribute requirements still count while that set is equipped.`);
+  }
+  if (items.length) out.push({ title: 'What each weapon set must hold (from game data)', items });
+
+  // Spirit.
+  const spiritGems = last.skills.filter(s => s.spirit);
+  if (spiritGems.length) {
+    const used = spiritGems.reduce((a, s) => a + s.spirit, 0);
+    out.push({ title: 'Spirit (from the build page)', items: [
+      `${spiritGems.map(s => `${name(s.gem)} ${s.spirit}`).join(', ')}: total **${used}**${last.spirit ? ` of a ${last.spirit} budget` : ''}.`,
+      'Spirit comes from the campaign quests, sceptres, some body armours and amulets: if you are short, check those slots before dropping a buff.',
+    ] });
+  }
+
+  // Attributes over time.
+  const att = phases.filter(p => p.capacity).map(p => `${p.label}: Str ${p.capacity.str} · Dex ${p.capacity.dex} · Int ${p.capacity.int}`);
+  if (att.length) out.push({ title: 'Support gem capacity by phase', items: att.concat(['Each coloured support uses 5 points of its attribute. When a new phase raises a number, plan attribute nodes or gear a few levels before it.']) });
+
+  // Phase changes: which skills come and go.
+  const ch = [];
+  for (let i = 1; i < phases.length; i++) {
+    const a = new Set(phases[i - 1].skills.map(s => name(s.gem))), b = new Set(phases[i].skills.map(s => name(s.gem)));
+    const add = [...b].filter(x => !a.has(x)), rem = [...a].filter(x => !b.has(x));
+    if (add.length || rem.length) ch.push(`**${phases[i].label}** (level ${phases[i].from}): ${add.length ? 'add ' + add.join(', ') : ''}${add.length && rem.length ? '; ' : ''}${rem.length ? 'drop ' + rem.join(', ') : ''}.`);
+  }
+  if (ch.length) out.push({ title: 'Skill changes between phases', items: ch });
+
+  // Sources to cross-check.
+  const core = last.skills.filter(s => s.core).map(s => name(s.gem)).slice(0, 4);
+  const src = [`Build page: ${raw.url}`];
+  for (const g of core) src.push(`${g} on poe2db: https://poe2db.tw/us/${encodeURIComponent(g.replace(/ /g, '_'))}`);
+  const q = encodeURIComponent(`poe2 ${(raw.title || core[0] || '').replace(/\[[^\]]*\]/g, '')} build guide`.replace(/\s+/g, ' ').trim());
+  src.push(`Video guides: https://www.youtube.com/results?search_query=${q}`);
+  out.push({ title: 'Sources to cross-check', items: src });
+  return out;
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange };
