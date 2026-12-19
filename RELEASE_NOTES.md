@@ -1,4 +1,2 @@
-- New **Item** tab: hover an item in the game and press Ctrl+C. The overlay tells you if you can wear it now (level and attributes), which stats the build wants are on it and which are missing.
-- Compare with what you wear: copy your equipped item and press "I wear this". Worn items are remembered for each build; for rings the weaker one is compared.
-- On the web version paste the item with Ctrl+V.
-- The clipboard is only read, never changed. Turn it off in Settings ("Item check").
+- Next phase warning: a few levels before the build changes phase, the Gems tab lists the gems and supports to add, remove or upgrade (the phase name in the title bar turns gold).
+- When the new phase starts, the same list becomes a checklist to tick off as you change your gems. It is saved with the build.

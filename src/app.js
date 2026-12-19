@@ -34,7 +34,11 @@ function render() {
   const phase = rec.now.phase;
   $('hdr-level').textContent = c.compact ? `Lv ${lvl}` : `${st.name ? st.name + ' · ' : ''}Lv ${lvl}${st.level ? '' : ' (manual)'}`;
   $('hdr-level').title = st.name || '';
+  const nxt = L.nextPhase(BUILD, lvl);
+  const soon = nxt && nxt.inLevels <= Math.max(3, c.lookahead || 0);
   $('hdr-phase').textContent = phase.label;
+  $('hdr-phase').title = soon ? `Next phase: ${nxt.phase.label} at level ${nxt.phase.from}` : '';
+  $('hdr-phase').classList.toggle('soon', !!soon);
   $('hdr-next').textContent = 'Next: ' + rec.pick.toUpperCase();
   $('hdr-next').className = 'chip ' + rec.pick + ($('hdr-next').classList.contains('flash') ? ' flash' : '');
   $('hdr-next').title = rec.reason;
@@ -120,11 +124,47 @@ function setWorn(key, text) {
   render();
 }
 
+function phaseBox(lvl) {
+  let html = '';
+  const phases = BUILD.phases, cur = L.phaseFor(BUILD, lvl), i = phases.indexOf(cur);
+  const checks = S.config.phaseChecks || {};
+  const mine = checks[cur.id];
+  if (i > 0 && mine !== 'hidden') {
+    const steps = L.phaseChanges(phases[i - 1], cur);
+    const done = new Set(Array.isArray(mine) ? mine : []);
+    if (steps.length && steps.some(st => !done.has(st.id))) {
+      html += `<div class="phasebox"><b>New phase: ${esc(cur.label)}.</b> Changes from ${esc(phases[i - 1].label)}, tick them as you go:<ul class="checks">` +
+        steps.map(st => `<li><label><input type="checkbox" data-pcheck="${esc(st.id)}"${done.has(st.id) ? ' checked' : ''}> <span class="${st.kind}">${esc(st.text)}</span></label></li>`).join('') +
+        `</ul><button class="link" data-phide="1">Hide</button></div>`;
+    }
+  }
+  const nxt = L.nextPhase(BUILD, lvl);
+  if (nxt && nxt.inLevels <= Math.max(3, S.config.lookahead || 0)) {
+    const steps = L.phaseChanges(cur, nxt.phase);
+    html += `<div class="phasebox next"><b>In ${nxt.inLevels} level${nxt.inLevels === 1 ? '' : 's'} (Lv ${nxt.phase.from}): ${esc(nxt.phase.label)}.</b>` +
+      (steps.length ? ` Get ready:<ul>${steps.map(st => `<li class="${st.kind}">${esc(st.text)}</li>`).join('')}</ul>` : ' No gem changes.') + '</div>';
+  }
+  return html;
+}
+function setPhaseCheck(id, on) {
+  const cur = L.phaseFor(BUILD, currentLevel()).id;
+  const checks = { ...(S.config.phaseChecks || {}) };
+  if (id === null) checks[cur] = 'hidden';
+  else {
+    const set = new Set(Array.isArray(checks[cur]) ? checks[cur] : []);
+    if (on) set.add(id); else set.delete(id);
+    checks[cur] = [...set];
+  }
+  S.config.phaseChecks = checks;
+  window.overlay.setConfig({ phaseChecks: checks });
+  render();
+}
+
 function renderGems(rec) {
   const r = rec.now;
   const reqBy = Object.fromEntries(r.gemReqs.map(g => [g.gem, g]));
   const cap = r.capacity;
-  let html = `<div class="small">Gems at the highest level your character level allows (max ${S.config.maxGemLevel}). ` +
+  let html = phaseBox(currentLevel()) + `<div class="small">Gems at the highest level your character level allows (max ${S.config.maxGemLevel}). ` +
     `Support capacity needed: <b style="color:var(--str)">Str ${cap.str}</b> · <b style="color:var(--dex)">Dex ${cap.dex}</b> · <b style="color:var(--int)">Int ${cap.int}</b>${r.phase.spirit ? ' · Spirit ' + r.phase.spirit : ''}</div>`;
   for (const s of r.phase.skills) {
     const q = reqBy[s.gem];
@@ -383,6 +423,8 @@ function bind() {
     document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('hidden', x.id !== 'tab-' + activeTab));
   });
+  $('tab-gems').addEventListener('change', e => { const id = e.target.dataset.pcheck; if (id) setPhaseCheck(id, e.target.checked); });
+  $('tab-gems').addEventListener('click', e => { if (e.target.dataset.phide) setPhaseCheck(null); });
   $('tab-item').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.wear && ITEM) setWorn(b.dataset.wear, ITEM.text);

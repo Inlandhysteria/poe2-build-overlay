@@ -32,6 +32,10 @@ https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the b
 - **Tabs**: Gems, Gear, Guide (weapon sets, stances, rotation), Notes, Attributes table. Links open in your browser.
 - **Builds**: pick the build in use with **Use**. Each build remembers its own character (⚙ → Character to follow) and attributes, and the overlay switches build by itself when one of those characters levels up. Import any Mobalytics PoE 2 build page. A window with the page opens and closes by itself; check the phases' starting levels, weapon and armour type, then save. If an import fails, the overlay writes `import-debug.txt` you can send for a fix.
 
+## Phase changes
+
+A few levels before the build changes phase (see Look-ahead in Settings, minimum 3), the Gems tab shows what will change: skills to add or remove and supports to swap or upgrade. When the new phase starts, the list becomes a checklist; ticks are saved with the build.
+
 ## Item check
 
 In the game hover an item and press **Ctrl+C**. The desktop overlay notices the copied item and opens the **Item** tab; on the web version paste it (Ctrl+V). It shows:

@@ -111,3 +111,10 @@ div.ok { color: #9fd89f; }
 table.cmp { width: 100%; margin: 4px 0; } table.cmp td:first-child { text-align: left; color: var(--muted); }
 #item-box { margin-top: 6px; } #item-paste { width: 100%; box-sizing: border-box; margin-top: 4px; background: #15120f; color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; }
 button.link { background: none; border: none; color: var(--gold); padding: 0 2px; text-decoration: underline; }
+/* Phase changes */
+.phasebox { text-align: left; margin: 0 0 6px; padding: 6px 8px; border: 1px solid var(--gold); border-radius: 5px; background: rgba(217,164,65,.08); }
+.phasebox.next { border-style: dashed; border-color: #7a6233; background: none; }
+.phasebox ul { margin: 4px 0; padding-left: 16px; } .phasebox ul.checks { list-style: none; padding-left: 0; }
+.phasebox .add, .phasebox li.add { color: #9fd89f; } .phasebox .remove, .phasebox li.remove { color: #ff8a7a; }
+.phasebox input:checked + span { text-decoration: line-through; opacity: .6; }
+#hdr-phase.soon { color: var(--gold); }

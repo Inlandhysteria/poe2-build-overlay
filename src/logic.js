@@ -162,7 +162,7 @@
     const pts = to - from;
     if (pts > 0) items.push(`+${pts} passive point${pts === 1 ? '' : 's'}`);
     const pf = phaseFor(build, from), pt = phaseFor(build, to);
-    if (pf.id !== pt.id) items.push(`New build phase: ${pt.label}. Check your gems and supports.`);
+    if (pf.id !== pt.id) items.push(`New build phase: ${pt.label}. The gem changes to make are in the Gems tab.`);
     const a = requirementsAt(build, data, from, opts), b = requirementsAt(build, data, to, opts);
     const ups = Object.keys(b.gemLevels).filter(g => a.gemLevels[g] && b.gemLevels[g] > a.gemLevels[g]);
     if (ups.length) items.push(`Gems can go to level ${b.gemLevels[ups[0]]}: ${ups.join(', ')}`);
@@ -175,13 +175,49 @@
     return items;
   }
 
+  // Next phase: the first phase that starts after the current level.
+  function nextPhase(build, level) {
+    const cur = phaseFor(build, level);
+    const i = build.phases.indexOf(cur);
+    const nxt = build.phases[i + 1];
+    return nxt ? { phase: nxt, inLevels: nxt.from - level } : null;
+  }
+
+  // Gem changes from one phase to the next, as a list of steps to tick off.
+  function phaseChanges(from, to) {
+    const key = (s) => norm(s.gem);
+    const before = new Map((from.skills || []).map(s => [key(s), s]));
+    const after = new Map((to.skills || []).map(s => [key(s), s]));
+    const steps = [];
+    for (const [k, s] of after) if (!before.has(k)) steps.push({ id: 'add:' + k, kind: 'add', text: `Add ${s.gem}` + (s.supports.length ? ` with ${s.supports.join(', ')}` : '') });
+    for (const [k, s] of before) if (!after.has(k)) steps.push({ id: 'remove:' + k, kind: 'remove', text: `Remove ${s.gem}` });
+    for (const [k, s] of after) {
+      const b = before.get(k);
+      if (!b) continue;
+      const had = new Set(b.supports.map(norm)), has = new Set(s.supports.map(norm));
+      let add = s.supports.filter(x => !had.has(norm(x))), rem = b.supports.filter(x => !has.has(norm(x)));
+      // Same support, higher tier (Rage I -> Rage II): one "upgrade" step.
+      const stem = (x) => norm(x.replace(/\s+[IVX]+$/, ''));
+      for (const r of rem.slice()) {
+        const up = add.find(a => stem(a) === stem(r));
+        if (!up) continue;
+        steps.push({ id: 'up:' + k + ':' + norm(up), kind: 'add', text: `${s.gem}: upgrade ${r} to ${up}` });
+        add = add.filter(a => a !== up); rem = rem.filter(x => x !== r);
+      }
+      if (rem.length) steps.push({ id: 'sup-:' + k + ':' + rem.map(norm).join(','), kind: 'remove', text: `${s.gem}: remove ${rem.join(', ')}` });
+      if (add.length) steps.push({ id: 'sup+:' + k + ':' + add.map(norm).join(','), kind: 'add', text: `${s.gem}: add ${add.join(', ')}` });
+    }
+    if ((to.spirit || 0) !== (from.spirit || 0) && to.spirit) steps.push({ id: 'spirit:' + to.spirit, kind: 'info', text: `Spirit needed: ${to.spirit} (was ${from.spirit || 0})` });
+    return steps;
+  }
+
   // Per-build profile: each build remembers its own character, attributes and manual settings.
-  const PROFILE_KEYS = ['character', 'attrs', 'attrsConfirmed', 'manualLevel', 'weaponReduction', 'worn'];
+  const PROFILE_KEYS = ['character', 'attrs', 'attrsConfirmed', 'manualLevel', 'weaponReduction', 'worn', 'phaseChecks'];
   function switchProfile(config, toId, baseAttrs) {
     if (!toId || toId === config.activeBuild) return config;
     const profiles = { ...(config.profiles || {}) };
     if (config.activeBuild) profiles[config.activeBuild] = Object.fromEntries(PROFILE_KEYS.map(k => [k, config[k]]));
-    const p = profiles[toId] || { character: '', attrs: { ...(baseAttrs || { str: 11, dex: 11, int: 7 }) }, attrsConfirmed: false, manualLevel: null, weaponReduction: 0, worn: {} };
+    const p = profiles[toId] || { character: '', attrs: { ...(baseAttrs || { str: 11, dex: 11, int: 7 }) }, attrsConfirmed: false, manualLevel: null, weaponReduction: 0, worn: {}, phaseChecks: {} };
     return { ...config, ...p, profiles, activeBuild: toId };
   }
   // Build whose profile follows this character (other than the active one), if any.
@@ -191,6 +227,6 @@
     return hit ? hit[0] : null;
   }
 
-  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase };
+  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase, nextPhase, phaseChanges };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

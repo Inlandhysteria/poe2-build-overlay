@@ -67,3 +67,15 @@ console.log('profiles OK');
   assert.strictEqual(I.parseItem('hello'), null);
 }
 console.log('items OK');
+
+// Phase changes
+{
+  const L2 = require('../src/logic.js');
+  const a = { skills: [{ gem: 'A', supports: ['Rage I', 'X'] }, { gem: 'B', supports: [] }] };
+  const b = { skills: [{ gem: 'A', supports: ['Rage II', 'Y'] }, { gem: 'C', supports: ['Z'] }], spirit: 30 };
+  const t = L2.phaseChanges(a, b).map(s => s.text);
+  assert.deepStrictEqual(t, ['Add C with Z', 'Remove B', 'A: upgrade Rage I to Rage II', 'A: remove X', 'A: add Y', 'Spirit needed: 30 (was 0)']);
+  const build = { phases: [{ id: 'p1', from: 1 }, { id: 'p2', from: 23 }] };
+  assert.strictEqual(L2.nextPhase(build, 20).inLevels, 3); assert.strictEqual(L2.nextPhase(build, 30), null);
+}
+console.log('phases OK');
