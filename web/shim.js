@@ -106,8 +106,10 @@
       `if(!/mobalytics\\.gg$/.test(location.hostname)||!/^\\/poe-2\\//.test(location.pathname)){alert('PoE2 overlay: open a Path of Exile 2 build on mobalytics.gg (the link must contain /poe-2/). Path of Exile 1 builds are not supported.');return;}` +
       `const scrapePage=${window.Importer.scrapePage.toString()};` +
       `const copy=async(x)=>{try{await navigator.clipboard.writeText(x);return true;}catch(e){const a=document.createElement('textarea');a.value=x;a.style.cssText='position:fixed;inset:10%;z-index:2147483647';document.body.appendChild(a);a.select();return false;}};` +
-      `let t;try{t=JSON.stringify(await scrapePage());}catch(e){` +
-      `const d='Error: '+e.message+'\\nURL: '+location.href+'\\nTabs: '+document.querySelectorAll('[role=tab]').length+'\\n\\n'+Array.from(document.querySelectorAll('h1,h2,h3')).map(h=>h.tagName+': '+h.innerText.trim()).join('\\n')+'\\n\\n'+document.body.innerText.slice(0,60000);` +
+      `let t;try{const r=await scrapePage();if(!r.variants.some(v=>v.cards.length))throw new Error('no skill gems recognised on this page');t=JSON.stringify(r);}catch(e){` +
+      `const h=Array.from(document.querySelectorAll('h2')).find(x=>/^\\s*skill gems\\s*$/i.test(x.innerText));let sec=h;while(sec&&sec.parentElement&&sec.parentElement!==document.body&&sec.parentElement.querySelectorAll('h2').length===1)sec=sec.parentElement;` +
+      `const html=sec?sec.outerHTML.replace(/<(svg|path|script|style)[\\s\\S]*?<\\/\\1>/g,'').replace(/ (style|srcset|sizes|loading|decoding|fetchpriority)="[^"]*"/g,'').slice(0,120000):'(section not found)';` +
+      `const d='Error: '+e.message+'\\nURL: '+location.href+'\\nTabs: '+document.querySelectorAll('[role=tab]').length+'\\n\\n'+Array.from(document.querySelectorAll('h1,h2,h3')).map(h=>h.tagName+': '+h.innerText.trim()).join('\\n')+'\\n\\nSKILL GEMS TEXT:\\n'+(sec?sec.innerText:'')+'\\n\\nSKILL GEMS HTML:\\n'+html;` +
       `const ok=await copy(d);alert('PoE2 overlay: '+e.message+(ok?'. Diagnostic info copied: paste it in a text file and send it to fix the importer.':'. Press Ctrl+C to copy the diagnostic info and send it to fix the importer.'));return;}` +
       `try{await navigator.clipboard.writeText(t);alert('Build copied. Go back to the overlay and paste it in Builds.');}` +
       `catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;inset:10%;z-index:2147483647';document.body.appendChild(a);a.select();alert('Press Ctrl+C to copy the build, then paste it in the overlay.');}})()`;
