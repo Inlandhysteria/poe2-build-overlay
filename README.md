@@ -1,0 +1,42 @@
+# PoE2 Build Overlay
+
+An overlay for Path of Exile 2 that follows a build level by level: gems and supports for your current phase, gear priorities, a rotation/weapon-set guide, and which attribute to pick on Str/Dex/Int nodes.
+
+## Install (Windows)
+1. Download `PoE2-Build-Overlay-win32-x64.zip` from [Releases](https://github.com/Inlandhysteria/poe2-build-overlay/releases/latest), unzip it anywhere and start `PoE2 Build Overlay.exe` (SmartScreen: "More info" → "Run anyway", the exe isn't signed).
+2. Run the game in **Windowed Fullscreen** (borderless). The overlay stays on top.
+3. `Client.txt` is found automatically in Steam libraries; otherwise ⚙ → Browse → `...\steamapps\common\Path of Exile 2\logs\Client.txt`.
+
+## Updates
+The overlay checks this repository's releases at start and every 6 hours. When a new version is out, a green ⬆ button and a banner appear: **Install & restart** downloads only the overlay's code (a few hundred KB), checks its SHA-256 and restarts. Settings → Updates shows the installed version and has **Check for updates**.
+
+- Code updates are stored in `%APPDATA%\PoE2 Build Overlay\updates`. If an update fails to start three times, the overlay goes back to the version bundled with the program.
+- When a release needs a newer Electron runtime, the overlay asks you to download the full zip from the releases page instead. Unzip it over the old folder; settings and imported builds are kept.
+
+## Web version
+https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the browser, with nothing to install. It is not an overlay (use a second monitor, a phone or alt-tab) and has no click-through or shortcuts.
+
+- **Level**: in Chrome or Edge, ⚙ → Browse → pick `Client.txt` and keep the tab open; the browser asks again for the file after you close it. Other browsers: set the level by hand.
+- **Import**: drag the "PoE2 build → overlay" button from the Builds panel to your bookmarks bar once. On a Mobalytics build page click that bookmark, then paste what it copied into the Builds panel.
+- Settings and builds are stored in that browser only.
+
+## Development
+- `npm install`, `npm start`, `npm test`. `node scripts/build-web.js` builds the web version into `dist-web/` (published by the Web version workflow).
+- `scripts/gen.py` regenerates `data/gamedata.json` from repoe-fork/poe2 and PathOfBuilding-PoE2.
+- Releasing: bump `version` in `package.json`, write `RELEASE_NOTES.md` and push to `main`. When that version has no release yet, the Release workflow builds `update.json`, `app-X.Y.Z.asar` and the full Windows zip.
+
+## Using it
+- **Level** comes from the game log at every level up (no memory reading, same approach as Awakened PoE Trade).
+- **Attributes**: on first start enter your Str/Dex/Int (character sheet, C). Press **+5** after each attribute node; fix the numbers when gear with attributes changes.
+- **Needed now / in 5 levels**: the highest of support gem capacity (5 points per coloured support, summed over all skills), the main skills at their highest usable gem level, and the best base of your main weapon and body armour type you can wear. Master at Arms players: set the martial weapon requirement reduction in ⚙ once Manifold Master (20%) / Vaal Artefacts (30%) are allocated.
+- **Tabs**: Gems, Gear, Guide (weapon sets, stances, rotation), Notes, Attributes table. Links open in your browser.
+- **Builds**: import any Mobalytics PoE 2 build page. A window with the page opens and closes by itself; check the phases' starting levels, weapon and armour type, then save. If an import fails, the overlay writes `import-debug.txt` you can send for a fix.
+
+## Shortcuts
+- `Ctrl+Shift+O` show/hide
+- `Ctrl+Shift+L` click-through (clicks go to the game; the title bar stays clickable)
+- `Ctrl+Shift+K` compact mode (title bar only, with the next attribute)
+
+## Limits
+- Mobalytics' passive tree is an interactive image: follow it on the build page (link in Notes).
+- Imported builds only contain what the page shows; the curated Cyclone Duelist build also has a hand-written guide.

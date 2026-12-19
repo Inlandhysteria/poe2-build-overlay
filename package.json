@@ -1,0 +1,19 @@
+{
+  "name": "poe2-build-overlay",
+  "productName": "PoE2 Build Overlay",
+  "version": "0.3.0",
+  "description": "Path of Exile 2 overlay that follows a build level by level and advises which attribute to pick",
+  "main": "boot.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run.js",
+    "release": "node scripts/release.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.1",
+    "@electron/asar": "^4.3.4"
+  },
+  "repository": "github:Inlandhysteria/poe2-build-overlay"
+}

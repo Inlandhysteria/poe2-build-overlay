@@ -1,0 +1,571 @@
+{
+ "schema": 2,
+ "id": "cyclone-duelist-build-leveling-starter",
+ "name": "Cyclone / Charged Slash - Master at Arms Duelist (Ronarray)",
+ "source": "https://mobalytics.gg/poe-2/builds/cyclone-duelist-build-leveling-starter",
+ "imported": "2026-12-17",
+ "curated": true,
+ "class": "Duelist",
+ "ascendancy": "Master at Arms",
+ "weapon": "Two Hand Sword",
+ "body": "str",
+ "phases": [
+  {
+   "id": "lvl1-23",
+   "label": "Lvl 1-23",
+   "from": 1,
+   "to": 22,
+   "capacity": {
+    "str": 20,
+    "dex": 15,
+    "int": 5
+   },
+   "spirit": 30,
+   "notes": [
+    "Leveling version for league start, before Cyclone (level 23+).",
+    "Combo: hold Bloodied Blade to enter Ready Stance, then Charged Slash for the spinning AoE slash that shocks.",
+    "Bloodied Blade builds Rage and puts you in stance; Charged Slash does the damage, so always level Charged Slash first.",
+    "Sword Slash needs a one-hand sword: use it only while you are still on a one-hand sword."
+   ],
+   "skills": [
+    {
+     "gem": "Bloodied Blade",
+     "supports": [
+      "Rage I",
+      "Rapid Attacks I"
+     ],
+     "core": true
+    },
+    {
+     "gem": "Charged Slash",
+     "supports": [
+      "Rapid Attacks I",
+      "Elemental Armament I",
+      "Lightning Attunement"
+     ],
+     "core": true
+    },
+    {
+     "gem": "Shroud",
+     "supports": [],
+     "set": 2
+    },
+    {
+     "gem": "Intimidate",
+     "supports": [
+      "Tireless"
+     ]
+    },
+    {
+     "gem": "Sword Slash",
+     "supports": [
+      "Concentrated Area",
+      "Brutality I"
+     ]
+    },
+    {
+     "gem": "Parry",
+     "supports": [],
+     "set": 2
+    },
+    {
+     "gem": "Herald of Ash",
+     "supports": [],
+     "spirit": 30
+    }
+   ]
+  },
+  {
+   "id": "lvl23-46",
+   "label": "Lvl 23-46",
+   "from": 23,
+   "to": 45,
+   "capacity": {
+    "str": 20,
+    "dex": 15,
+    "int": 5
+   },
+   "spirit": 30,
+   "notes": [
+    "Stay on Bloodied Blade + Charged Slash until you own Wake of Destruction (Shocked Ground).",
+    "Boss combo: Parry (set II) -> Bloodied Blade (Blood Stance) -> Charged Slash.",
+    "You need DUAL WIELD in weapon set III to use Gladiator's Prowess (after Manifold Master)."
+   ],
+   "skills": [
+    {
+     "gem": "Charged Slash",
+     "supports": [
+      "Lightning Attunement",
+      "Elemental Armament II",
+      "Rapid Attacks I"
+     ],
+     "core": true
+    },
+    {
+     "gem": "Bloodied Blade",
+     "supports": [
+      "Defensive Stance",
+      "Rapid Attacks I",
+      "Ancestral Advantage"
+     ],
+     "core": true
+    },
+    {
+     "gem": "Herald of Ash",
+     "supports": [
+      "Magnified Area I"
+     ],
+     "spirit": 30
+    },
+    {
+     "gem": "Intimidate",
+     "supports": [
+      "Tireless"
+     ]
+    },
+    {
+     "gem": "Shroud",
+     "supports": [],
+     "set": 2
+    },
+    {
+     "gem": "Parry",
+     "supports": [],
+     "set": 2
+    }
+   ]
+  },
+  {
+   "id": "lvl46-65",
+   "label": "Lvl 46-65",
+   "from": 46,
+   "to": 69,
+   "capacity": {
+    "str": 40,
+    "dex": 30,
+    "int": 15
+   },
+   "spirit": 60,
+   "notes": [
+    "Swap to Cyclone ONLY once you have Wake of Destruction; before that keep Bloodied Blade + Charged Slash.",
+    "Boss combo: Engage -> Gladiator's Prowess -> Cyclone. Engage and Gladiator's Prowess locked to weapon set III (Greentusk) only.",
+    "Lock every other skill to weapon set I with the two-handed sword.",
+    "No Greentusk yet? Use Hiltless + Wake of Destruction until you can afford it.",
+    "Ascendancy: Manifold Master (Weapon Mastery: Determination for set I), Formative Years (Blood of the Arena), Defensive Styles (Abundance: Life Leech overflow), Traditions of Combat (Vaal Artefacts)."
+   ],
+   "skills": [
+    {
+     "gem": "Cyclone",
+     "supports": [
+      "Rapid Attacks I",
+      "Burgeon I",
+      "Ancestral Call I",
+      "Close Combat I"
+     ],
+     "set": 1,
+     "core": true
+    },
+    {
+     "gem": "Blade Conduit",
+     "supports": [
+      "Rapid Attacks I"
+     ]
+    },
+    {
+     "gem": "Intimidate",
+     "supports": [
+      "Tireless"
+     ]
+    },
+    {
+     "gem": "Shroud",
+     "supports": [],
+     "set": 2
+    },
+    {
+     "gem": "Herald of Blood",
+     "supports": [
+      "Magnified Area I"
+     ],
+     "spirit": 30
+    },
+    {
+     "gem": "Echoing Strikes",
+     "supports": []
+    },
+    {
+     "gem": "Parry",
+     "supports": [],
+     "set": 2
+    },
+    {
+     "gem": "Gladiator's Prowess",
+     "supports": [
+      "Defensive Stance",
+      "Rapid Attacks I",
+      "Rage I",
+      "Ancestral Advantage"
+     ],
+     "set": 3,
+     "core": true
+    },
+    {
+     "gem": "Charged Slash",
+     "supports": [
+      "Lightning Attunement",
+      "Elemental Armament II",
+      "Ancestral Call I",
+      "Living Lightning"
+     ],
+     "core": true
+    },
+    {
+     "gem": "Attrition",
+     "supports": [],
+     "spirit": 30
+    },
+    {
+     "gem": "Engage",
+     "supports": [
+      "Rapid Attacks I",
+      "Rage I"
+     ],
+     "set": 3,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "early-endgame",
+   "label": "Early Endgame",
+   "from": 70,
+   "to": 84,
+   "capacity": {
+    "str": 50,
+    "dex": 20,
+    "int": 15
+   },
+   "spirit": 90,
+   "notes": [
+    "Early endgame version, usually level 70+.",
+    "Cyclone on weapon set I. Boss combo: Engage -> Gladiator's Prowess -> Cyclone."
+   ],
+   "skills": [
+    {
+     "gem": "Cyclone",
+     "supports": [
+      "Rageforged II",
+      "Burgeon II",
+      "Momentum",
+      "Close Combat II"
+     ],
+     "set": 1,
+     "core": true
+    },
+    {
+     "gem": "Intimidate",
+     "supports": [
+      "Tireless"
+     ]
+    },
+    {
+     "gem": "Herald of Blood",
+     "supports": [
+      "Magnified Area II",
+      "Execute II"
+     ],
+     "spirit": 30
+    },
+    {
+     "gem": "Gladiator's Prowess",
+     "supports": [
+      "Armour Demolisher II",
+      "Eroding Sands",
+      "Ancestral Advantage"
+     ],
+     "set": 3,
+     "core": true
+    },
+    {
+     "gem": "Engage",
+     "supports": [
+      "Rapid Attacks I",
+      "Rage I"
+     ],
+     "set": 3,
+     "core": true
+    },
+    {
+     "gem": "Charged Slash",
+     "supports": [
+      "Lightning Attunement",
+      "Elemental Armament II",
+      "Ancestral Call I",
+      "Living Lightning"
+     ],
+     "core": true
+    },
+    {
+     "gem": "Attrition",
+     "supports": [],
+     "spirit": 30
+    },
+    {
+     "gem": "Berserk",
+     "supports": [
+      "Vitality II"
+     ],
+     "spirit": 30
+    }
+   ]
+  },
+  {
+   "id": "endgame",
+   "label": "Endgame",
+   "from": 85,
+   "to": 100,
+   "capacity": {
+    "str": 65,
+    "dex": 60,
+    "int": 15
+   },
+   "spirit": 60,
+   "notes": [
+    "Requires 1 Greentusk. Standard combo: Engage -> Gladiator's Prowess -> Cyclone.",
+    "Uniques: Blood Price (Blood Magic, solves mana), Berek's Grip (Shocked Ground instead of Wake of Destruction), Ryslatha's Coil (damage).",
+    "To feel tanky: 3k life (4,500 with leech overflow) and 16k+ armour."
+   ],
+   "skills": [
+    {
+     "gem": "Cyclone",
+     "supports": [
+      "Rageforged II",
+      "Burgeon II",
+      "Close Combat II",
+      "Momentum",
+      "Medved's Felling"
+     ],
+     "set": 1,
+     "core": true
+    },
+    {
+     "gem": "Gladiator's Prowess",
+     "supports": [
+      "Uruk's Smelting",
+      "Eroding Sands",
+      "Ancestral Advantage",
+      "Rapid Attacks II"
+     ],
+     "set": 3,
+     "core": true
+    },
+    {
+     "gem": "Engage",
+     "supports": [
+      "Rapid Attacks II",
+      "Rage II",
+      "Ancestral Call II"
+     ],
+     "set": 3,
+     "core": true
+    },
+    {
+     "gem": "Berserk",
+     "supports": [
+      "Vitality II",
+      "Cannibalism I"
+     ],
+     "spirit": 30
+    },
+    {
+     "gem": "Herald of Blood",
+     "supports": [
+      "Magnified Area II",
+      "Sevira's Devotion",
+      "Life Leech III"
+     ],
+     "spirit": 30
+    },
+    {
+     "gem": "Intimidate",
+     "supports": [
+      "Tireless",
+      "Cooldown Recovery II"
+     ]
+    },
+    {
+     "gem": "Charged Slash",
+     "supports": [
+      "Lightning Attunement",
+      "Elemental Armament II",
+      "Ancestral Call II",
+      "Living Lightning"
+     ],
+     "core": true
+    },
+    {
+     "gem": "Sword Slash",
+     "supports": [
+      "Rapid Attacks I",
+      "Close Combat I",
+      "Impaling Blade I",
+      "Wind Blades"
+     ]
+    },
+    {
+     "gem": "Parry",
+     "supports": [
+      "Rapid Attacks I",
+      "Mobility"
+     ],
+     "set": 2
+    }
+   ]
+  }
+ ],
+ "gear": [
+  [
+   "Weapon",
+   "Two-handed sword: Phys damage > +Melee skills > Attack speed > Lightning/Cold damage. Early on always physical over elemental; if elemental, pick Lightning."
+  ],
+  [
+   "Rings",
+   "Phys damage > Life > Lightning/Cold damage (endgame: Phys > Life > Life leech > Resistances)."
+  ],
+  [
+   "Body",
+   "Armour or Armour/ES base, then Life and resistances. Endgame: about 40-50 spirit for Berserk + Herald of Blood."
+  ],
+  [
+   "Gloves",
+   "Phys damage > Attack speed > Life > Resistances (endgame: +Melee levels first)."
+  ],
+  [
+   "Boots",
+   "Movement speed > Life > Resistances. Wake of Destruction for Shocked Ground."
+  ],
+  [
+   "Belt",
+   "Life recovery from flasks implicit (e.g. Rawhide Belt), then Life and resistances. Endgame: Ryslatha's Coil."
+  ],
+  [
+   "Amulet",
+   "+Melee skills > Attributes (Str/Dex/Int) > Life > Resistances. Main source of attributes early on."
+  ],
+  [
+   "Tips",
+   "Keep flasks at your level; armour/ES pieces early; LIFE on every piece; highest phys DPS weapon."
+  ]
+ ],
+ "campaignRewards": [
+  [
+   "Venom Draught",
+   "Stun threshold"
+  ],
+  [
+   "Tattoos",
+   "Resistances"
+  ],
+  [
+   "Pillars",
+   "Movement speed or global defences"
+  ],
+  [
+   "Shark Fin",
+   "30% Evasion/ES/Armour (Kaom)"
+  ]
+ ],
+ "vendorRegex": "\"(10|15)% i.+mov|[ia].*ph.*da|^\\+.*ee skills$|ck spe\"",
+ "guide": [
+  {
+   "title": "Weapon sets at a glance",
+   "items": [
+    "**Set I – Two-handed sword** (highest physical DPS you can find). Everything that deals your damage lives here: Cyclone, Charged Slash, Bloodied Blade, Blade Conduit, Echoing Strikes. Warcries and auras (Intimidate, Heralds, Attrition, Berserk) have no weapon requirement: bind them to Set I or to both sets.",
+    "**Set II – Dagger + Buckler.** Parry needs a Buckler (or Targe) in the off-hand; Shroud needs a Dagger. That is the only reason these weapons are there.",
+    "**Set III – Greentusk + Greentusk** (or Greentusk off-hand + rare one-hand sword). Unlocked by the Manifold Master ascendancy node. Engage and Gladiator's Prowess go here; Gladiator's Prowess requires Dual Swords.",
+    "Sword Slash requires a one-hand sword, so it only makes sense while you are still leveling with a one-hand sword."
+   ]
+  },
+  {
+   "title": "How weapon swapping works",
+   "items": [
+    "In the Skill Gems panel each skill has weapon-set checkboxes. Only Set I ticked = the skill always uses Set I; only Set II = always Set II; both = it uses whichever set is active.",
+    "Pressing a skill bound to the other set swaps weapons **instantly and automatically** before the skill is used. You never have to press X (manual swap) during the rotation.",
+    "Weapon Set passive points (red = Set I, green/blue = Set II/III in the tree) only apply while that set is active, so a skill bound to a set always uses that set's passives.",
+    "Practical setup: lock Parry and Shroud to Set II only, Engage and Gladiator's Prowess to Set III only, everything else to Set I only."
+   ]
+  },
+  {
+   "title": "How Set II / III skills interact with Set I",
+   "items": [
+    "**Parried** is a debuff on the enemy (it takes massively increased attack damage), so it stays on the enemy when you swap back to Set I.",
+    "**Rage, Frenzy charges and stances** are on you, so they also carry over: you build them with Set II/III skills and cash them in with Cyclone/Charged Slash on Set I.",
+    "Bloodied Blade or Engage hitting a Parried enemy consumes the debuff for an explosion; Bloodied Blade that consumes Parried (or spends a Frenzy charge) puts you in **Blood Stance**.",
+    "Greentusk changes the rules: in the off-hand, **Engage applies Parried on hit** (no Parry needed); in the main hand, hits don't remove Parried and every hit counts as consuming it. That's why Engage -> Gladiator's Prowess on Set III replaces Parry for bossing."
+   ]
+  },
+  {
+   "title": "Do the Set II / III weapons need stats?",
+   "items": [
+    "**Buckler:** no. Parry always blocks the hit and the value is the Parried debuff, not its damage. Any buckler you can equip is fine; just meet its attribute requirement.",
+    "**Dagger:** no. Shroud only needs a dagger equipped; its job is the dash, stealth and Blind (damage is minor).",
+    "**Greentusk:** the unique modifier is what matters, not the damage. Two Greentusk are most comfortable; one Greentusk in the off-hand + a rare one-hand sword also works.",
+    "All of these still need their attribute requirements met: check them before you buy. Manifold Master reduces martial weapon attribute requirements by 20% and Vaal Artefacts by another 30% (set this in Settings once allocated)."
+   ]
+  },
+  {
+   "title": "Stances",
+   "items": [
+    "**Ready Stance:** hold Bloodied Blade (or Gladiator's Prowess). Charged Slash from Ready Stance becomes a spinning slash with chaining lightning projectiles.",
+    "**Blood Stance:** Bloodied Blade consuming Parried or spending a Frenzy charge; Gladiator's Prowess causing a blood explosion. Hiltless guarantees Blood Stance while leveling.",
+    "**Sand Stance:** Gladiator's Prowess Heavy Stunning a target (or consuming a Frenzy charge, which enters both Blood and Sand Stance).",
+    "Cyclone used from Blood or Sand Stance sends out blood waves / sand disks for the first few seconds of channelling: re-enter stances every 6-8 seconds."
+   ]
+  },
+  {
+   "title": "Rotation: leveling (before Wake of Destruction)",
+   "items": [
+    "**Clear:** hold Bloodied Blade (Ready Stance) -> Charged Slash. Repeat.",
+    "**Bosses:** Parry (auto-swaps to Set II) as the boss swings -> Bloodied Blade on the Parried boss (Blood Stance) -> Charged Slash. Intimidate first for the extra shockwaves.",
+    "Auto-parry trick: hold Bloodied Blade for Ready Stance, then Parry from Ready Stance dashes you to the target; use Bloodied Blade again to enter Blood Stance.",
+    "If Cyclone feels weak, keep this setup for the whole campaign: the guide supports it."
+   ]
+  },
+  {
+   "title": "Rotation: Cyclone (after Wake of Destruction)",
+   "items": [
+    "**Clear:** spin Cyclone over Shocked Ground (Wake of Destruction; before that, drop Blade Conduit first), Intimidate on packs, keep spinning.",
+    "**Bosses:** Engage (Set III, applies Parried via Greentusk) -> Gladiator's Prowess (consumes it: Blood + Sand Stance) -> Intimidate -> channel Cyclone (Set I). Refresh every 6-8 s.",
+    "Echoing Strikes consumes all Frenzy charges to empower your next strike: use it after the stances, before Cyclone.",
+    "Charged Slash is still useful to shock a boss that stands still."
+   ]
+  },
+  {
+   "title": "Spirit gems",
+   "items": [
+    "First spirit gem: Herald of Ash (clear, QoL) or Herald of Blood once you reliably enter Blood Stance with Engage.",
+    "Attrition if you lack boss damage. Endgame: Herald of Blood + Berserk (Trinity + Herald of Ice/Ash if you have spare spirit)."
+   ]
+  },
+  {
+   "title": "Sources",
+   "items": [
+    "Ronarray's Mobalytics guide (all phases), skill and unique texts from game data (Path of Building PoE2, RePoE), weapon set rules from Mobalytics' weapon set guide and ConquestCapped's passive tree and Cyclone guides."
+   ]
+  }
+ ],
+ "links": [
+  [
+   "Mobalytics build",
+   "https://mobalytics.gg/poe-2/builds/cyclone-duelist-build-leveling-starter"
+  ],
+  [
+   "Weapon sets (Mobalytics)",
+   "https://mobalytics.gg/poe-2/guides/dual-specialisation"
+  ],
+  [
+   "Cyclone guide (ConquestCapped)",
+   "https://conquestcapped.com/guides/path-of-exile-2/cyclone-master-at-arms-build/"
+  ]
+ ]
+}

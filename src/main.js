@@ -1,0 +1,324 @@
+// Main process: always-on-top overlay window, Client.txt reader, build library and Mobalytics importer.
+const { app, BrowserWindow, globalShortcut, ipcMain, dialog, screen, shell } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const Logic = require('./logic');
+const Importer = require('./importer');
+const Updater = require('./updater');
+
+const ROOT = path.join(__dirname, '..');
+const USER = () => app.getPath('userData');
+const CONFIG_PATH = () => path.join(USER(), 'config.json');
+const USER_BUILDS = () => path.join(USER(), 'builds');
+const BAR_HEIGHT = 34;
+const DEFAULTS = {
+  logPath: '',
+  character: '',
+  manualLevel: null,
+  attrs: { str: 11, dex: 11, int: 7 },
+  attrsConfirmed: false,
+  maxGemLevel: 20,
+  lookahead: 5,
+  weapon: true,
+  body: true,
+  weaponReduction: 0,
+  includeUtility: false,
+  opacity: 0.92,
+  bounds: null,
+  normalHeight: 640,
+  compact: false,
+  activeBuild: 'cyclone-duelist-build-leveling-starter',
+};
+
+let config = loadConfig();
+let win = null;
+let clickThrough = false;
+const state = { level: null, name: null, cls: null, areaLevel: null, areaId: null, logPath: null, logStatus: 'not found' };
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const updater = Updater.create({ version: VERSION, onChange: (u) => send('update', u) });
+const gamedata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gamedata.json'), 'utf8'));
+
+function loadConfig() {
+  try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CONFIG_PATH(), 'utf8')) }; }
+  catch { return { ...DEFAULTS }; }
+}
+function saveConfig() {
+  try { fs.mkdirSync(USER(), { recursive: true }); fs.writeFileSync(CONFIG_PATH(), JSON.stringify(config, null, 2)); }
+  catch (e) { console.error('config', e); }
+}
+
+// ---- Build library: bundled builds + builds imported by the user ----
+function readBuilds() {
+  const out = {};
+  const load = (dir, bundled) => {
+    let files = [];
+    try { files = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch { return; }
+    for (const f of files) {
+      try { const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); if (b && b.id && b.phases) out[b.id] = { ...b, bundled, file: path.join(dir, f) }; }
+      catch (e) { console.error('build', f, e.message); }
+    }
+  };
+  load(path.join(ROOT, 'builds'), true);
+  load(USER_BUILDS(), false);
+  return out;
+}
+function activeBuild(builds) {
+  return builds[config.activeBuild] || Object.values(builds)[0];
+}
+
+// ---- Finding Client.txt (Steam, extra Steam libraries, standalone client) ----
+function candidateLogPaths() {
+  const out = [];
+  const steamRoots = ['C:\\Program Files (x86)\\Steam', 'C:\\Program Files\\Steam'];
+  const libs = new Set(steamRoots);
+  for (const root of steamRoots) {
+    try {
+      const vdf = fs.readFileSync(path.join(root, 'steamapps', 'libraryfolders.vdf'), 'utf8');
+      for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) libs.add(m[1].replace(/\\\\/g, '\\'));
+    } catch { /* no library file */ }
+  }
+  for (const lib of libs) out.push(path.join(lib, 'steamapps', 'common', 'Path of Exile 2', 'logs', 'Client.txt'));
+  for (const d of ['C', 'D', 'E', 'F']) {
+    out.push(`${d}:\\SteamLibrary\\steamapps\\common\\Path of Exile 2\\logs\\Client.txt`);
+    out.push(`${d}:\\Program Files (x86)\\Grinding Gear Games\\Path of Exile 2\\logs\\Client.txt`);
+  }
+  return out;
+}
+function findLogPath() {
+  if (config.logPath && fs.existsSync(config.logPath)) return config.logPath;
+  return candidateLogPaths().find(p => { try { return fs.existsSync(p); } catch { return false; } }) || null;
+}
+
+// ---- Incremental log reading ----
+let watcher = { path: null, offset: 0, timer: null, partial: '' };
+function handleEvent(ev, live) {
+  if (ev.type === 'level') {
+    if (config.character && ev.name !== config.character) return;
+    const prev = state.name === ev.name ? state.level : null;
+    state.level = ev.level; state.name = ev.name; state.cls = ev.cls;
+    if (live) send('levelup', { from: prev, to: ev.level, name: ev.name, cls: ev.cls });
+  } else if (ev.type === 'area') {
+    state.areaLevel = ev.areaLevel; state.areaId = ev.areaId;
+  }
+}
+function processText(text, live) {
+  const lines = (watcher.partial + text).split(/\r?\n/);
+  watcher.partial = lines.pop();
+  for (const line of lines) { const ev = Logic.parseLine(line); if (ev) handleEvent(ev, live); }
+}
+function startWatcher() {
+  stopWatcher();
+  const p = findLogPath();
+  state.logPath = p;
+  if (!p) { state.logStatus = 'Client.txt not found: set it in Settings'; pushState(); return; }
+  watcher.path = p;
+  try {
+    const size = fs.statSync(p).size;
+    const start = Math.max(0, size - 8 * 1024 * 1024); // only the tail: the log can be huge
+    const fd = fs.openSync(p, 'r');
+    const buf = Buffer.alloc(size - start);
+    fs.readSync(fd, buf, 0, buf.length, start);
+    fs.closeSync(fd);
+    processText(buf.toString('utf8'), false);
+    watcher.partial = '';
+    watcher.offset = size;
+    state.logStatus = 'connected';
+  } catch (e) { state.logStatus = 'log read error: ' + e.message; }
+  watcher.timer = setInterval(pollLog, 750);
+  pushState();
+}
+function pollLog() {
+  try {
+    const size = fs.statSync(watcher.path).size;
+    if (size < watcher.offset) watcher.offset = 0;
+    if (size === watcher.offset) return;
+    const fd = fs.openSync(watcher.path, 'r');
+    const buf = Buffer.alloc(size - watcher.offset);
+    fs.readSync(fd, buf, 0, buf.length, watcher.offset);
+    fs.closeSync(fd);
+    watcher.offset = size;
+    processText(buf.toString('utf8'), true);
+    pushState();
+  } catch (e) { state.logStatus = 'log read error: ' + e.message; pushState(); }
+}
+function stopWatcher() { if (watcher.timer) clearInterval(watcher.timer); watcher = { path: null, offset: 0, timer: null, partial: '' }; }
+
+// ---- Window ----
+function send(ch, payload) { if (win && !win.isDestroyed()) win.webContents.send(ch, payload); }
+function pushState() { send('state', { state, config, clickThrough }); }
+
+function applyCompact() {
+  if (!win) return;
+  const b = win.getBounds();
+  if (config.compact) {
+    if (b.height > BAR_HEIGHT + 20) config.normalHeight = b.height;
+    win.setMinimumSize(240, BAR_HEIGHT);
+    win.setBounds({ ...b, height: BAR_HEIGHT });
+  } else {
+    win.setMinimumSize(300, 160);
+    win.setBounds({ ...b, height: Math.max(300, config.normalHeight || 640) });
+  }
+  saveConfig();
+}
+
+function createWindow() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const b = config.bounds || { width: 400, height: 640, x: wa.x + wa.width - 420, y: wa.y + 80 };
+  win = new BrowserWindow({
+    ...b,
+    minWidth: 240, minHeight: BAR_HEIGHT,
+    frame: false, transparent: true, resizable: true,
+    alwaysOnTop: true, fullscreenable: false, hasShadow: false,
+    title: 'PoE2 Build Overlay',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
+  });
+  win.setAlwaysOnTop(true, 'screen-saver'); // stays above the game in borderless windowed mode
+  win.setVisibleOnAllWorkspaces(true);
+  win.setOpacity(config.opacity);
+  win.loadFile(path.join(__dirname, 'index.html'));
+  const saveBounds = () => {
+    const nb = win.getBounds();
+    config.bounds = nb;
+    if (!config.compact && nb.height > BAR_HEIGHT + 20) config.normalHeight = nb.height;
+    saveConfig();
+  };
+  win.on('moved', saveBounds); win.on('resized', saveBounds);
+  win.webContents.on('did-finish-load', () => { applyCompact(); pushState(); updater.markGood(); send('update', updater.state()); });
+  // Links open in the normal browser, never inside the overlay.
+  win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); openExternal(url); } });
+}
+
+function openExternal(url) {
+  try { const u = new URL(url); if (u.protocol === 'https:' || u.protocol === 'http:') shell.openExternal(u.toString()); } catch { /* ignore */ }
+}
+
+// Click-through: clicks pass to the game, except over the title bar (the renderer reports hover).
+function setClickThrough(on) {
+  clickThrough = on;
+  win.setIgnoreMouseEvents(on, { forward: true });
+  pushState();
+}
+
+app.whenReady().then(() => {
+  createWindow();
+  startWatcher();
+  globalShortcut.register('CommandOrControl+Shift+O', () => { if (win.isVisible()) win.hide(); else { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); } });
+  globalShortcut.register('CommandOrControl+Shift+L', () => setClickThrough(!clickThrough));
+  // Look for updates shortly after start, then every 6 hours.
+  setTimeout(() => updater.check(false), 8000);
+  setInterval(() => updater.check(false), 6 * 3600 * 1000);
+  globalShortcut.register('CommandOrControl+Shift+K', () => { config.compact = !config.compact; applyCompact(); pushState(); });
+});
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('window-all-closed', () => app.quit());
+
+ipcMain.handle('get-data', () => {
+  const builds = readBuilds();
+  const active = activeBuild(builds);
+  return {
+    build: active, gamedata, version: VERSION,
+    builds: Object.values(builds).map(b => ({ id: b.id, name: b.name, source: b.source, bundled: b.bundled, imported: b.imported })),
+  };
+});
+ipcMain.on('set-config', (_e, patch) => {
+  const restart = 'logPath' in patch || 'character' in patch;
+  const compactChanged = 'compact' in patch && patch.compact !== config.compact;
+  config = { ...config, ...patch };
+  if ('opacity' in patch && win) win.setOpacity(config.opacity);
+  saveConfig();
+  if (compactChanged) applyCompact();
+  if (restart) { state.level = null; state.name = null; startWatcher(); } else pushState();
+});
+ipcMain.on('hover-bar', (_e, over) => { if (clickThrough && win) win.setIgnoreMouseEvents(!over, { forward: true }); });
+ipcMain.handle('browse-log', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Select Path of Exile 2 Client.txt', filters: [{ name: 'Client.txt', extensions: ['txt'] }], properties: ['openFile'] });
+  return r.canceled ? null : r.filePaths[0] || null;
+});
+ipcMain.on('click-through', (_e, on) => setClickThrough(on));
+ipcMain.on('open-external', (_e, url) => openExternal(url));
+ipcMain.on('hide', () => win && win.hide());
+ipcMain.on('quit', () => app.quit());
+
+// ---- Builds ----
+ipcMain.handle('select-build', (_e, id) => { config.activeBuild = id; saveConfig(); return true; });
+ipcMain.handle('save-build', (_e, build) => {
+  fs.mkdirSync(USER_BUILDS(), { recursive: true });
+  const id = String(build.id || 'build').replace(/[^a-z0-9-]/gi, '-').slice(0, 80);
+  const clean = { ...build, id };
+  delete clean.bundled; delete clean.file;
+  fs.writeFileSync(path.join(USER_BUILDS(), id + '.json'), JSON.stringify(clean, null, 1));
+  config.activeBuild = id; saveConfig();
+  return id;
+});
+ipcMain.handle('delete-build', (_e, id) => {
+  const b = readBuilds()[id];
+  if (!b || b.bundled) return false;
+  fs.unlinkSync(b.file);
+  if (config.activeBuild === id) { config.activeBuild = DEFAULTS.activeBuild; saveConfig(); }
+  return true;
+});
+
+let importing = null;
+ipcMain.handle('import-build', async (_e, url) => {
+  let u;
+  try { u = new URL(String(url).trim()); } catch { return { error: 'That is not a valid link.' }; }
+  if (!/(^|\.)mobalytics\.gg$/.test(u.hostname) || !/^\/poe-2\/.*builds?\//.test(u.pathname)) {
+    return { error: 'Paste a Mobalytics PoE 2 build link (https://mobalytics.gg/poe-2/builds/... or a profile build).' };
+  }
+  if (importing) return { error: 'An import is already running.' };
+  // The page is shown while importing: you can accept a cookie banner if one appears.
+  importing = new BrowserWindow({
+    width: 1200, height: 900, title: 'Importing build… (closes by itself)', autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
+  });
+  const w = importing;
+  try {
+    await w.loadURL(u.origin + u.pathname);
+    const raw = await Promise.race([
+      w.webContents.executeJavaScript(`(${Importer.scrapePage.toString()})()`, true),
+      new Promise((_r, rej) => setTimeout(() => rej(new Error('Timed out after 120 seconds')), 120000)),
+    ]);
+    if (!raw.variants || !raw.variants.length || !raw.variants.some(v => v.cards.length)) throw new Error('No skill gems found on the page');
+    const res = Importer.toBuild(raw, gamedata, Logic);
+    return { ...res, log: raw.log };
+  } catch (e) {
+    let dump = '';
+    try {
+      dump = await w.webContents.executeJavaScript(`(() => {
+        const h = Array.from(document.querySelectorAll('h1,h2')).map(x => x.tagName + ': ' + x.innerText.trim()).join('\\n');
+        return 'URL: ' + location.href + '\\nTabs: ' + document.querySelectorAll('[role=tab]').length +
+          '\\nButtons: ' + document.querySelectorAll('[role=button],button').length + '\\n\\n' + h + '\\n\\n' + document.body.innerText.slice(0, 150000);
+      })()`, true);
+    } catch { /* page gone */ }
+    const file = path.join(USER(), 'import-debug.txt');
+    try { fs.writeFileSync(file, `Error: ${e.message}\n\n${dump}`); } catch { /* ignore */ }
+    return { error: `Import failed: ${e.message}`, debugFile: file };
+  } finally {
+    importing = null;
+    if (!w.isDestroyed()) w.close();
+  }
+});
+ipcMain.handle('update-check', () => updater.check(true));
+ipcMain.handle('update-install', () => updater.install());
+ipcMain.on('update-restart', () => updater.restart());
+ipcMain.on('show-file', (_e, p) => { if (p) shell.showItemInFolder(p); });
+
+// Development only: OVERLAY_SNAPSHOT=<dir> saves screenshots of the window, then quits.
+if (process.env.OVERLAY_SNAPSHOT) {
+  app.whenReady().then(() => {
+    const dir = process.env.OVERLAY_SNAPSHOT;
+    const shot = async (name) => { const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(dir, name), img.toPNG()); };
+    const steps = JSON.parse(process.env.OVERLAY_STEPS || '[]');
+    let t = 2500;
+    for (const s of steps) {
+      setTimeout(async () => {
+        if (s.js) await win.webContents.executeJavaScript(s.js, true).catch(e => console.error('step', e.message));
+        if (s.log) fs.appendFileSync(watcher.path, s.log + '\n');
+        if (s.shot) await shot(s.shot);
+      }, t);
+      t += s.wait || 1200;
+    }
+    setTimeout(() => app.quit(), t + 500);
+  });
+}

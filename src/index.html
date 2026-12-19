@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>PoE2 Build Overlay</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <div class="title">
+      <span id="hdr-level">Lv ?</span>
+      <span id="hdr-phase">-</span>
+      <span id="hdr-next" class="chip"></span>
+    </div>
+    <div class="btns">
+      <button id="btn-update" class="upd hidden" title="Update available">⬆</button>
+      <button id="btn-builds" title="Builds and import">Builds</button>
+      <button id="btn-compact" title="Compact: title bar only (Ctrl+Shift+K)">▭</button>
+      <button id="btn-click" class="desktop-only" title="Click-through: clicks go to the game, the bar stays clickable (Ctrl+Shift+L)">⇱</button>
+      <button id="btn-settings" title="Settings">⚙</button>
+      <button id="btn-hide" class="desktop-only" title="Hide (Ctrl+Shift+O)">✕</button>
+    </div>
+  </header>
+
+  <div id="body">
+    <div id="update-bar" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+
+    <section id="setup" class="card hidden">
+      <h3>Enter your current attributes</h3>
+      <div class="setup-text">The overlay can't read them from the game. Open the character sheet (<b>C</b>) and copy Strength, Dexterity and Intelligence here. They are remembered next time.</div>
+      <div class="setup-row">
+        <label class="str">Str <input id="su-str" type="number" min="0"></label>
+        <label class="dex">Dex <input id="su-dex" type="number" min="0"></label>
+        <label class="int">Int <input id="su-int" type="number" min="0"></label>
+      </div>
+      <button id="su-ok" class="primary">Confirm</button>
+      <div class="small">Then, every time you allocate an attribute node, press <b>+5</b> on the attribute you picked.</div>
+    </section>
+
+    <section id="attr-card" class="card">
+      <div class="next">
+        <div class="lbl">Next attribute node</div>
+        <div id="next-pick" class="pick">-</div>
+        <div id="next-reason" class="reason"></div>
+      </div>
+      <table id="attr-table">
+        <thead><tr><th></th><th>You have</th><th>Needed now</th><th id="th-soon">In 5 lv</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="hint">After allocating an attribute node press <b>+5</b>. Fix the numbers when you change gear with attributes (character sheet, C).</div>
+    </section>
+
+    <div id="tabs">
+      <button data-tab="gems" class="active">Gems</button>
+      <button data-tab="gear">Gear</button>
+      <button data-tab="guide">Guide</button>
+      <button data-tab="notes">Notes</button>
+      <button data-tab="table">Attributes</button>
+    </div>
+
+    <section id="tab-gems" class="tab card"></section>
+    <section id="tab-gear" class="tab card hidden"></section>
+    <section id="tab-guide" class="tab card hidden"></section>
+    <section id="tab-notes" class="tab card hidden"></section>
+    <section id="tab-table" class="tab card hidden"></section>
+
+    <section id="builds" class="panel card hidden">
+      <h3>Builds</h3>
+      <div id="build-list"></div>
+      <h3 style="margin-top:10px">Import from Mobalytics</h3>
+      <div id="web-import-help" class="small web-only"></div>
+      <div class="small desktop-only">Paste the link of a PoE 2 build page. A window with the page opens and closes by itself when done (accept the cookie banner if it shows up).</div>
+      <div class="row"><input id="imp-url" type="text" placeholder="https://mobalytics.gg/poe-2/builds/..."><button id="imp-go">Import</button></div>
+      <div id="imp-status" class="small"></div>
+      <div id="imp-preview"></div>
+      <div class="row" style="margin-top:8px"><button id="builds-close">Close</button></div>
+    </section>
+
+    <section id="settings" class="panel card hidden">
+      <h3>Settings</h3>
+      <label>Log file (Client.txt)
+        <div class="row"><input id="set-log" type="text" placeholder="detected automatically" class="desktop-only"><button id="set-browse">Browse</button></div>
+      </label>
+      <div id="log-status" class="small"></div>
+      <label>Character to follow <input id="set-char" type="text" placeholder="empty = last character that levelled up"></label>
+      <label>Manual level (if the log doesn't work)
+        <div class="row"><button id="lvl-minus">−</button><input id="set-level" type="number" min="1" max="100"><button id="lvl-plus">+</button></div>
+      </label>
+      <label>Max gem level considered <input id="set-maxgem" type="number" min="1" max="20"></label>
+      <label>Look-ahead levels for advice <input id="set-look" type="number" min="0" max="20"></label>
+      <label class="chk"><input id="set-weapon" type="checkbox"> Include main weapon requirements</label>
+      <label>Martial weapon attribute requirement reduction (%)
+        <input id="set-wred" type="number" min="0" max="100">
+        <span class="small">Master at Arms: Manifold Master 20%, Vaal Artefacts 30%. Enter the total once allocated.</span>
+      </label>
+      <label class="chk"><input id="set-body" type="checkbox"> Include body armour requirements</label>
+      <label class="chk"><input id="set-util" type="checkbox"> Count utility gems too (heralds, warcries, buffs)</label>
+      <label class="desktop-only">Opacity <input id="set-opacity" type="range" min="0.4" max="1" step="0.02"></label>
+      <div class="desktop-only">
+      <h3 style="margin-top:10px">Updates</h3>
+      <div id="upd-status" class="small"></div>
+      <div class="row"><button id="upd-check">Check for updates</button><button id="upd-install" class="primary hidden">Install &amp; restart</button></div>
+      </div>
+      <div class="small desktop-only">Shortcuts: Ctrl+Shift+O show/hide · Ctrl+Shift+L click-through · Ctrl+Shift+K compact</div>
+      <div class="row"><button id="set-close">Close</button><button id="set-quit" class="danger desktop-only">Quit overlay</button></div>
+    </section>
+  </div>
+</div>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

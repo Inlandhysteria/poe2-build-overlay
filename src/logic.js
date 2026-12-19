@@ -1,0 +1,180 @@
+// Shared logic (overlay + tests): phases, gem levels, attribute requirements, log parsing.
+(function (root) {
+  const ATTRS = ['str', 'dex', 'int'];
+  const ATTR_LABEL = { str: 'Strength', dex: 'Dexterity', int: 'Intelligence' };
+  const CAPACITY_PER_SUPPORT = 5;
+
+  // In-game formula (as used by Path of Building PoE2) for gem attribute requirements.
+  function gemStatRequirement(levelRequirement, weight) {
+    if (!weight) return 0;
+    const req = Math.round((5 + (levelRequirement - 3) * 1.7) * Math.pow(weight / 100, 0.9)) + 4;
+    return req < 8 ? 0 : req;
+  }
+
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const indexCache = new WeakMap();
+  // Finds a gem by name, tolerating small differences ("Living Lightning" -> "Living Lightning I").
+  function findGem(data, name) {
+    if (!name) return null;
+    if (data.gems[name]) return { name, ...data.gems[name] };
+    let idx = indexCache.get(data);
+    if (!idx) {
+      idx = {};
+      for (const n of Object.keys(data.gems)) idx[norm(n)] = n;
+      indexCache.set(data, idx);
+    }
+    const k = norm(name);
+    const hit = idx[k] || idx[k + 'i'] || idx[k.replace(/i+$/, '')];
+    return hit ? { name: hit, ...data.gems[hit] } : null;
+  }
+  function levelReqOf(data, gem) {
+    if (!gem || gem.t === 's') return null;
+    return (gem.lr && gem.lr !== 'std') ? gem.lr : data.stdLevelReq;
+  }
+  function gemColor(data, name) {
+    const g = findGem(data, name);
+    if (!g) return 'none';
+    return g.str ? 'str' : g.dex ? 'dex' : g.int ? 'int' : 'none';
+  }
+
+  // Highest gem level usable at the given character level.
+  function gemLevelFor(levelReq, charLevel, maxGemLevel) {
+    let lvl = 1;
+    for (let i = 0; i < levelReq.length && i < maxGemLevel; i++) if (levelReq[i] <= charLevel) lvl = i + 1;
+    return lvl;
+  }
+
+  function phaseFor(build, level) {
+    let found = build.phases[0];
+    for (const p of build.phases) if (level >= p.from) found = p;
+    return found;
+  }
+
+  function bestBase(bases, level) {
+    let best = null;
+    for (const [name, drop, str, dex, int] of bases || []) {
+      if (drop <= level && (!best || drop >= best.drop)) best = { name, drop, str, dex, int };
+    }
+    return best;
+  }
+
+  function supportCapacity(data, phase) {
+    const cap = { str: 0, dex: 0, int: 0 };
+    for (const s of phase.skills) for (const sup of s.supports) {
+      const c = gemColor(data, sup);
+      if (c !== 'none') cap[c] += CAPACITY_PER_SUPPORT; // lineage supports have no colour
+    }
+    return cap;
+  }
+
+  // Required value of each attribute at a level, and what drives it.
+  function requirementsAt(build, data, level, opts) {
+    opts = opts || {};
+    const maxGemLevel = opts.maxGemLevel || 20;
+    const phase = phaseFor(build, level);
+    const res = {};
+    for (const a of ATTRS) res[a] = { value: 0, source: '-' };
+    const push = (a, value, source) => { if (value > res[a].value) { res[a].value = value; res[a].source = source; } };
+
+    // 1) Support gem capacity: 5 points per support of that colour, summed over all skills.
+    const cap = supportCapacity(data, phase);
+    for (const a of ATTRS) push(a, cap[a], `support capacity (${cap[a] / CAPACITY_PER_SUPPORT} gems)`);
+
+    // 2) Skill gems at the highest usable level. Core skills always count, utility only if asked.
+    const gemLevels = {}, gemReqs = [];
+    for (const s of phase.skills) {
+      const g = findGem(data, s.gem);
+      const lr = levelReqOf(data, g);
+      if (!lr) continue;
+      const gl = gemLevelFor(lr, level, maxGemLevel);
+      gemLevels[s.gem] = gl;
+      const r = { gem: s.gem, level: gl, core: !!s.core };
+      for (const a of ATTRS) r[a] = gemStatRequirement(lr[gl - 1], g[a]);
+      gemReqs.push(r);
+      if (s.core || opts.includeUtility) for (const a of ATTRS) push(a, r[a], `${s.gem} lv ${gl}`);
+    }
+
+    // 3) Gear: best base you can wear at this level.
+    const gear = {};
+    const red = Math.max(0, Math.min(100, opts.weaponReduction || 0)) / 100;
+    if (opts.weapon !== false && build.weapon && data.weapons[build.weapon]) {
+      const b = bestBase(data.weapons[build.weapon], level);
+      if (b) {
+        for (const a of ATTRS) b[a] = Math.round(b[a] * (1 - red));
+        gear.weapon = b;
+        for (const a of ATTRS) push(a, b[a], `weapon: ${b.name}`);
+      }
+    }
+    if (opts.body !== false && build.body && data.body[build.body]) {
+      const b = bestBase(data.body[build.body], level);
+      if (b) { gear.body = b; for (const a of ATTRS) push(a, b[a], `body armour: ${b.name}`); }
+    }
+    return { level, phase, req: res, capacity: cap, gemLevels, gemReqs, gear };
+  }
+
+  // Which attribute to take on the next attribute node.
+  function recommend(build, data, level, have, opts) {
+    opts = opts || {};
+    const look = opts.lookahead == null ? 5 : opts.lookahead;
+    const now = requirementsAt(build, data, level, opts);
+    const soon = requirementsAt(build, data, Math.min(100, level + look), opts);
+    const base = (data.classes[build.class] || {});
+    const pref = opts.preference || ATTRS.slice().sort((x, y) => (base[y] || 0) - (base[x] || 0));
+    const rows = ATTRS.map(a => ({
+      attr: a, have: have[a] || 0,
+      now: now.req[a].value, nowSource: now.req[a].source,
+      soon: soon.req[a].value, soonSource: soon.req[a].source,
+      deficitNow: Math.max(0, now.req[a].value - (have[a] || 0)),
+      deficitSoon: Math.max(0, soon.req[a].value - (have[a] || 0)),
+    }));
+    const by = (key) => rows.slice().sort((x, y) => (y[key] - x[key]) || (pref.indexOf(x.attr) - pref.indexOf(y.attr)))[0];
+    let pick, reason;
+    const n = by('deficitNow');
+    if (n.deficitNow > 0) {
+      pick = n.attr; reason = `you are ${n.deficitNow} ${n.attr.toUpperCase()} short now (${n.nowSource})`;
+    } else {
+      const s = by('deficitSoon');
+      if (s.deficitSoon > 0) { pick = s.attr; reason = `by level ${soon.level} you need ${s.soon} ${s.attr.toUpperCase()} (${s.soonSource})`; }
+      else { pick = pref[0]; reason = 'requirements covered: default for your class'; }
+    }
+    const nodesNeeded = rows.reduce((t, r) => t + Math.ceil(r.deficitSoon / 5), 0);
+    return { pick, reason, rows, now, soon, nodesNeeded };
+  }
+
+  // Client.txt parsing. Matches "] : Name (Class) is now level 12" and localized variants ending in the level.
+  const LEVEL_RE = /\] : ([^\s()]+) \(([^)]+)\) [^\d]*?(\d{1,3})\s*\.?\s*$/;
+  const AREA_RE = /Generating level (\d+) area "([^"]+)"/;
+  function parseLine(line) {
+    let m = LEVEL_RE.exec(line);
+    if (m) {
+      const level = parseInt(m[3], 10);
+      if (level >= 1 && level <= 100) return { type: 'level', name: m[1], cls: m[2], level };
+    }
+    m = AREA_RE.exec(line);
+    if (m) return { type: 'area', areaLevel: parseInt(m[1], 10), areaId: m[2] };
+    return null;
+  }
+
+  // What changes between two levels (level-up notification).
+  function levelUpDiff(build, data, from, to, opts) {
+    opts = opts || {};
+    const items = [];
+    const pts = to - from;
+    if (pts > 0) items.push(`+${pts} passive point${pts === 1 ? '' : 's'}`);
+    const pf = phaseFor(build, from), pt = phaseFor(build, to);
+    if (pf.id !== pt.id) items.push(`New build phase: ${pt.label}. Check your gems and supports.`);
+    const a = requirementsAt(build, data, from, opts), b = requirementsAt(build, data, to, opts);
+    const ups = Object.keys(b.gemLevels).filter(g => a.gemLevels[g] && b.gemLevels[g] > a.gemLevels[g]);
+    if (ups.length) items.push(`Gems can go to level ${b.gemLevels[ups[0]]}: ${ups.join(', ')}`);
+    for (const k of ['weapon', 'body']) {
+      if (b.gear[k] && (!a.gear[k] || a.gear[k].name !== b.gear[k].name)) {
+        const g = b.gear[k];
+        items.push(`New ${k === 'weapon' ? 'weapon' : 'body armour'} base available: ${g.name} (${ATTRS.filter(x => g[x]).map(x => x.toUpperCase() + ' ' + g[x]).join(', ') || 'no requirements'})`);
+      }
+    }
+    return items;
+  }
+
+  const api = { ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
+})(typeof window !== 'undefined' ? window : globalThis);

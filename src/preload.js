@@ -1,0 +1,22 @@
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('overlay', {
+  getData: () => ipcRenderer.invoke('get-data'),
+  setConfig: (patch) => ipcRenderer.send('set-config', patch),
+  browseLog: () => ipcRenderer.invoke('browse-log'),
+  clickThrough: (on) => ipcRenderer.send('click-through', on),
+  hoverBar: (over) => ipcRenderer.send('hover-bar', over),
+  openExternal: (url) => ipcRenderer.send('open-external', url),
+  showFile: (p) => ipcRenderer.send('show-file', p),
+  importBuild: (url) => ipcRenderer.invoke('import-build', url),
+  saveBuild: (b) => ipcRenderer.invoke('save-build', b),
+  selectBuild: (id) => ipcRenderer.invoke('select-build', id),
+  deleteBuild: (id) => ipcRenderer.invoke('delete-build', id),
+  checkUpdate: () => ipcRenderer.invoke('update-check'),
+  installUpdate: () => ipcRenderer.invoke('update-install'),
+  restartUpdate: () => ipcRenderer.send('update-restart'),
+  onUpdate: (cb) => ipcRenderer.on('update', (_e, u) => cb(u)),
+  hide: () => ipcRenderer.send('hide'),
+  quit: () => ipcRenderer.send('quit'),
+  onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
+  onLevelUp: (cb) => ipcRenderer.on('levelup', (_e, s) => cb(s)),
+});

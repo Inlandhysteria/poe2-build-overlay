@@ -1,0 +1,3 @@
+- Automatic updates: the overlay checks GitHub for new versions and installs code updates (a few hundred KB) with one click. Settings → Updates shows the installed version.
+- If an update fails to start three times, the overlay goes back to the bundled version by itself.
+- New web version: https://inlandhysteria.github.io/poe2-build-overlay/ (same tool in the browser, nothing to install).

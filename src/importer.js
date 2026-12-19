@@ -1,0 +1,249 @@
+// Mobalytics importer. `scrapePage` runs inside the build page (serialized with toString),
+// `toBuild` turns the raw result into the overlay build format.
+
+/* eslint-disable no-undef */
+async function scrapePage() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const txt = (el) => (el && (el.innerText || el.textContent) || '').replace(/\u00a0/g, ' ').trim();
+  const lines = (el) => txt(el).split('\n').map(s => s.trim()).filter(Boolean);
+  const h2s = () => Array.from(document.querySelectorAll('h2'));
+  const findH2 = (re) => h2s().find(h => re.test(txt(h)));
+  const log = [];
+
+  // Section = the largest ancestor of the heading that contains no other h2.
+  function sectionOf(h) {
+    let el = h;
+    while (el.parentElement && el.parentElement !== document.body && el.parentElement.querySelectorAll('h2').length === 1) el = el.parentElement;
+    return el;
+  }
+  function section(re) { const h = findH2(re); return h ? sectionOf(h) : null; }
+  function outermost(els) { return els.filter(e => !els.some(o => o !== e && o.contains(e))); }
+  function paragraphs(sec, exclude) {
+    if (!sec) return [];
+    const out = [];
+    for (const el of sec.querySelectorAll('p, h4, li')) {
+      if (exclude && exclude.some(x => x.contains(el))) continue;
+      if (el.closest('[role=tab], [role=tablist], h2')) continue;
+      if (el.querySelector('p, h4, li')) continue;
+      const t = txt(el);
+      if (t.length < 3 || /^[▬\-–—\s]+$/.test(t)) continue;
+      if (!out.includes(t)) out.push(t);
+    }
+    return out;
+  }
+
+  // Wait for the build page to render, scrolling to trigger lazy sections.
+  for (let i = 0; i < 80 && !findH2(/^\s*skill gems\s*$/i); i++) {
+    window.scrollBy(0, 800);
+    await sleep(500);
+  }
+  if (!findH2(/^\s*skill gems\s*$/i)) throw new Error('Skill Gems section not found on the page');
+  for (let y = 0; y < document.body.scrollHeight; y += 900) { window.scrollTo(0, y); await sleep(120); }
+  window.scrollTo(0, 0);
+
+  const title = txt(document.querySelector('h1')).replace(/^PoE ?2\s*/i, '');
+  const classLinks = Array.from(document.querySelectorAll('a[href*="-builds"]')).map(a => (a.getAttribute('href').match(/\/poe-2\/([a-z-]+)-builds/) || [])[1]).filter(Boolean);
+
+  const skillSec = () => section(/^\s*skill gems\s*$/i);
+  const tabsIn = (sec) => Array.from(sec.querySelectorAll('[role=tab]'));
+  const tabLabels = tabsIn(skillSec()).map(t => txt(t));
+  log.push('tabs: ' + tabLabels.join(' | '));
+
+  function readCards(sec) {
+    const expand = Array.from(sec.querySelectorAll('button, [role=button]')).find(b => /expand skills/i.test(txt(b)));
+    if (expand) expand.click();
+    let cands = Array.from(sec.querySelectorAll('[role=button], button')).filter(el => {
+      const l = lines(el);
+      return l.length >= 2 && /^\d{1,2}$/.test(l[0]) && !/^(set|spirit)\b/i.test(l[1]);
+    });
+    cands = outermost(cands);
+    return cands.map(el => {
+      const l = lines(el);
+      const card = { gem: l[1], supports: [], tags: [] };
+      for (const s of l.slice(2)) {
+        if (/^set\s*\d+$/i.test(s)) card.set = parseInt(s.replace(/\D/g, ''), 10);
+        else if (/^spirit\s*\d+$/i.test(s)) card.spirit = parseInt(s.replace(/\D/g, ''), 10);
+        else if (/^\+?\d+$/.test(s)) card.tags.push(s);
+        else card.supports.push(s);
+      }
+      card.alts = Array.from(el.querySelectorAll('img[alt]')).map(i => i.getAttribute('alt'));
+      return { el, card };
+    });
+  }
+  const sig = () => { const s = skillSec(); return s ? readCards(s).map(c => c.card.gem + ':' + c.card.supports.join(',')).join('|') : ''; };
+
+  const variants = [];
+  for (let i = 0; i < tabLabels.length; i++) {
+    const label = tabLabels[i];
+    if (/my character/i.test(label)) continue;
+    const before = sig();
+    const tab = tabsIn(skillSec())[i];
+    if (!tab) continue;
+    tab.scrollIntoView({ block: 'center' });
+    tab.click();
+    // Wait for the selected variant to render and settle.
+    let last = '', stable = 0;
+    for (let k = 0; k < 40; k++) {
+      await sleep(250);
+      const s = sig();
+      const selected = tabsIn(skillSec())[i];
+      const isSel = selected && (selected.getAttribute('aria-selected') === 'true' || /selected|active/.test(selected.className));
+      if (s && s === last) stable++; else stable = 0;
+      last = s;
+      if (stable >= 3 && (s !== before || i === 0 || isSel)) break;
+    }
+    const sec = skillSec();
+    const cards = readCards(sec);
+    const st = txt(sec);
+    const cap = st.match(/Support Gem Capacity\s*Str\s*(\d+)\D+Dex\s*(\d+)\D+Int\s*(\d+)/i);
+    const spirit = st.match(/Spirit Budget\s*(\d+)/i);
+    const tablists = Array.from(sec.querySelectorAll('[role=tablist]'));
+    const skillNotes = paragraphs(sec, cards.map(c => c.el).concat(tablists)).filter(t => !/support gem capacity|spirit budget|gem priority|^collapse|^expand|^show all/i.test(t));
+    const varSec = section(/^\s*build variants\s*$/i);
+    const varNotes = paragraphs(varSec);
+    const eqSec = section(/^\s*equipment\s*$/i);
+    const eqNotes = paragraphs(eqSec).filter(t => !/^set \d$|equipment priority|^expand|^jewels$/i.test(t));
+    const trade = eqSec ? Array.from(eqSec.querySelectorAll('a[href*="trade2/search"]')).map(a => {
+      try { const q = JSON.parse(new URL(a.href).searchParams.get('q')); return { category: q.query?.filters?.type_filters?.filters?.category?.option || null, name: q.query?.name || null, type: q.query?.type || null }; }
+      catch { return null; }
+    }).filter(Boolean) : [];
+    variants.push({
+      label, cards: cards.map(c => c.card),
+      capacity: cap ? { str: +cap[1], dex: +cap[2], int: +cap[3] } : null,
+      spirit: spirit ? +spirit[1] : null,
+      skillNotes, varNotes, eqNotes, trade,
+    });
+    log.push(`${label}: ${cards.length} skills`);
+  }
+
+  const howSec = section(/^\s*how it plays\s*$/i);
+  const treeSec = section(/^\s*passive tree\s*$/i);
+  const overview = section(/^\s*build overview\s*$/i);
+  return {
+    url: location.href.split('?')[0], title, classLinks, variants,
+    howItPlays: paragraphs(howSec),
+    passiveNotes: paragraphs(treeSec).filter(t => !/^(main|set \d):?$/i.test(t) && !/^\d+$/.test(t)),
+    overview: paragraphs(overview),
+    log,
+  };
+}
+
+const TRADE_WEAPON = {
+  'weapon.onesword': 'One Hand Sword', 'weapon.twosword': 'Two Hand Sword', 'weapon.oneaxe': 'One Hand Axe', 'weapon.twoaxe': 'Two Hand Axe',
+  'weapon.onemace': 'One Hand Mace', 'weapon.twomace': 'Two Hand Mace', 'weapon.dagger': 'Dagger', 'weapon.claw': 'Claw', 'weapon.spear': 'Spear',
+  'weapon.flail': 'Flail', 'weapon.bow': 'Bow', 'weapon.crossbow': 'Crossbow', 'weapon.wand': 'Wand', 'weapon.sceptre': 'Sceptre',
+  'weapon.staff': 'Staff', 'weapon.warstaff': 'Quarterstaff', 'weapon.talisman': 'Talisman',
+};
+
+function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+// Level range from a tab label / description: "Lvl 1-23", "Level 46-65", "70+".
+function levelRange(label, notes) {
+  const m = label.match(/(\d{1,3})\s*[-–]\s*(\d{1,3})/);
+  if (m && !/act/i.test(label)) return { from: +m[1], to: +m[2] };
+  const plus = (label + ' ' + (notes || []).join(' ')).match(/(\d{2,3})\s*\+|level\s*(\d{2,3})\s*\+/i);
+  if (plus) return { from: +(plus[1] || plus[2]) };
+  return {};
+}
+
+function toBuild(raw, data, L) {
+  // Class / ascendancy from the page's category links.
+  let cls = null, asc = null;
+  for (const c of raw.classLinks || []) {
+    for (const [name, info] of Object.entries(data.classes)) {
+      if (slug(name) === c) cls = cls || name;
+      for (const a of info.ascendancies) if (slug(a) === c) { asc = asc || a; cls = cls || name; }
+    }
+  }
+  if (!cls) cls = Object.keys(data.classes).find(n => new RegExp('\\b' + n + '\\b', 'i').test(raw.title)) || 'Duelist';
+
+  const ordered = raw.variants.map((v, i) => ({ v, i, r: levelRange(v.label, v.varNotes) }));
+  const rank = (x) => x.r.from != null ? x.r.from : /early/i.test(x.v.label) ? 1000 : /late/i.test(x.v.label) ? 3000 : /end ?game/i.test(x.v.label) ? 2000 : 500 + x.i;
+  ordered.sort((a, b) => rank(a) - rank(b));
+  const phases = [];
+  const warnings = [];
+  ordered.forEach((x, idx) => {
+    const prev = phases[idx - 1];
+    let from = x.r.from;
+    if (from == null) {
+      from = prev ? Math.min(99, (prev.to != null ? prev.to : prev.from) + 1) : 1;
+      if (/end ?game/i.test(x.v.label) && !/early/i.test(x.v.label) && prev) from = Math.max(from, 80);
+      warnings.push(`"${x.v.label}": no level range on the page, starts at ${from} (edit if needed)`);
+    }
+    const skills = x.v.cards.map((c, i) => {
+      const s = { gem: c.gem, supports: c.supports };
+      if (c.set) s.set = c.set;
+      if (c.spirit) s.spirit = c.spirit;
+      return s;
+    });
+    // Core skills: the first listed skill and skills with 3+ supports (spirit gems excluded).
+    skills.forEach((s, i) => { if (!s.spirit && (i === 0 || s.supports.length >= 3)) s.core = true; });
+    const unknown = [];
+    for (const s of skills) for (const n of [s.gem, ...s.supports]) if (!L.findGem(data, n)) unknown.push(n);
+    if (unknown.length) warnings.push(`${x.v.label}: unknown gems ${[...new Set(unknown)].join(', ')}`);
+    phases.push({
+      id: slug(x.v.label) || 'phase' + idx, label: x.v.label, from, to: x.r.to,
+      capacity: x.v.capacity || undefined, spirit: x.v.spirit || undefined,
+      notes: [...x.v.varNotes, ...x.v.skillNotes].slice(0, 30),
+      gearNotes: x.v.eqNotes.slice(0, 40),
+      skills,
+    });
+  });
+  phases.forEach((p, i) => { p.to = i + 1 < phases.length ? phases[i + 1].from - 1 : 100; });
+  for (const p of phases) if (p.to < p.from) p.to = p.from;
+
+  // Main weapon: first weapon trade link in the equipment section, else the core gem's requirement.
+  let weapon = null;
+  for (const v of raw.variants) for (const t of v.trade || []) if (!weapon && t.category && TRADE_WEAPON[t.category]) weapon = TRADE_WEAPON[t.category];
+  if (!weapon) {
+    const g = phases.length && L.findGem(data, (phases[phases.length - 1].skills[0] || {}).gem);
+    const w = g && g.weapon ? g.weapon.split(',').map(s => s.trim()) : [];
+    weapon = w.find(x => data.weapons[x]) || null;
+  }
+  // Body armour type: from the gear notes, else the class's main attributes.
+  const gearText = raw.variants.map(v => v.eqNotes.join(' ')).join(' ').toLowerCase();
+  const has = (re) => re.test(gearText);
+  let body = null;
+  if (has(/armou?r\s*(\+|and|\/)\s*(energy shield|es)\b/)) body = 'strint';
+  else if (has(/armou?r\s*(\+|and|\/)\s*evasion/)) body = 'strdex';
+  else if (has(/evasion\s*(\+|and|\/)\s*(energy shield|es)\b/)) body = 'dexint';
+  else if (has(/\barmou?r base|armou?r pieces|body with armou?r/)) body = 'str';
+  else if (has(/evasion base|evasion pieces/)) body = 'dex';
+  else if (has(/energy shield base|es base/)) body = 'int';
+  if (!body) {
+    const b = data.classes[cls];
+    body = ['str', 'dex', 'int'].filter(a => b[a] >= 11).join('') || 'str';
+    if (!data.body[body]) body = 'str';
+  }
+
+  const guide = [];
+  if (raw.howItPlays && raw.howItPlays.length) guide.push({ title: 'How it plays (from the build page)', items: raw.howItPlays.slice(0, 60) });
+  const setSkills = {};
+  for (const p of phases) for (const s of p.skills) if (s.set) (setSkills[s.set] = setSkills[s.set] || new Set()).add(s.gem);
+  const wsItems = [
+    'Skills bound to only one weapon set swap weapons instantly and automatically when you use them; skills bound to both sets use the active set.',
+    'Weapon set passive points only apply while that set is active. Debuffs on enemies, charges, Rage and stances on you carry over when the weapon set changes.',
+  ];
+  Object.entries(setSkills).sort((a, b) => b[0] - a[0]).forEach(([n, set]) => wsItems.unshift(`Weapon set ${n}: ${[...set].join(', ')}`));
+  guide.push({ title: 'Weapon sets', items: wsItems });
+  if (raw.passiveNotes && raw.passiveNotes.length) guide.push({ title: 'Passive tree and ascendancy (from the build page)', items: raw.passiveNotes.slice(0, 30) });
+
+  return {
+    build: {
+      schema: 2,
+      id: slug(raw.url.split('/').pop() || raw.title),
+      name: raw.title || raw.url,
+      source: raw.url,
+      imported: new Date().toISOString().slice(0, 10),
+      class: cls, ascendancy: asc, weapon, body,
+      phases,
+      gear: [],
+      guide,
+      links: [['Build page', raw.url]],
+    },
+    warnings,
+  };
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange };
+else window.Importer = { scrapePage, toBuild, levelRange };
