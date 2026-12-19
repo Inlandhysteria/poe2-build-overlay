@@ -1,5 +1,2 @@
-- ✕ now really closes the overlay (before it only hid it and the program kept running in the background). The new – button hides it; Ctrl+Shift+O or the tray icon brings it back.
-- Tray icon (next to the clock) with Show/hide and Quit.
-- Starting the program twice no longer opens two copies.
-- Mobalytics import works on build pages without level tabs (single skill list).
-- Settings link to the web version.
+- Tray icon fixed: it was an empty square on Windows. The window and taskbar now use the same icon.
+- Notes: the vendor search regex has a Copy button and a short explanation of where to paste it.

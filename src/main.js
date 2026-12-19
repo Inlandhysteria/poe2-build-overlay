@@ -175,6 +175,7 @@ function createWindow() {
     frame: false, transparent: true, resizable: true,
     alwaysOnTop: true, fullscreenable: false, hasShadow: false,
     title: 'PoE2 Build Overlay',
+    icon: path.join(__dirname, 'icon-256.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });
   win.setAlwaysOnTop(true, 'screen-saver'); // stays above the game in borderless windowed mode
@@ -228,11 +229,11 @@ function toggleVisible() {
 // Tray icon: the overlay is always reachable (and closable) even while hidden.
 let tray = null;
 function createTray() {
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="1" y="1" width="30" height="30" rx="6" fill="#1b1814" stroke="#d9a441" stroke-width="2"/><path d="M8 24 L16 7 L24 24 Z" fill="#d9a441"/></svg>';
-  let img = nativeImage.createFromDataURL('data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'));
+  // PNG: Windows can't draw SVG tray icons (it showed an empty square).
+  let img = nativeImage.createFromPath(path.join(__dirname, 'icon.png'));
   if (img.isEmpty()) img = nativeImage.createFromPath(process.execPath);
   try {
-    tray = new Tray(img.resize({ width: 16, height: 16 }));
+    tray = new Tray(img);
   } catch (e) { console.error('tray', e.message); return; }
   tray.setToolTip('PoE2 Build Overlay');
   tray.setContextMenu(Menu.buildFromTemplate([
