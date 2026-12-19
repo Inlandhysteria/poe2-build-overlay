@@ -417,6 +417,17 @@ ipcMain.handle('save-file', async (_e, name, text) => {
   await fs.promises.writeFile(r.filePath, String(text));
   return r.filePath;
 });
+let treeCache = null;
+ipcMain.handle('get-tree', () => treeCache || (treeCache = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'tree.json'), 'utf8'))));
+// PoB links: download the raw code from the sites PoB itself supports (no other host).
+ipcMain.handle('fetch-pob', async (_e, url) => {
+  const u = new URL(String(url));
+  if (u.protocol !== 'https:' || !['pobb.in', 'poe.ninja', 'api.pob.codes', 'maxroll.gg'].includes(u.hostname)) throw new Error('Unsupported site');
+  const { net } = require('electron');
+  const r = await net.fetch(u.toString(), { headers: { 'User-Agent': 'PoE2-Build-Overlay' } });
+  if (!r.ok) throw new Error(`The site answered ${r.status}`);
+  return (await r.text()).slice(0, 2_000_000);
+});
 ipcMain.handle('get-build', (_e, id) => readBuilds()[id] || null);
 ipcMain.handle('select-build', (_e, id) => { useBuild(id); pushState(); return true; });
 ipcMain.handle('save-build', (_e, build) => {

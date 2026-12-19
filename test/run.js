@@ -100,3 +100,29 @@ console.log('phases OK');
   assert.deepStrictEqual(sum.acts, [{ act: 1, minutes: 30, current: false }, { act: 2, minutes: 30, current: true }]);
 }
 console.log('session OK');
+
+// Path of Building import
+(async () => {
+  const P = require('../src/pob.js');
+  const fs = require('fs'), zlib = require('zlib'), path = require('path');
+  const xml = fs.readFileSync(path.join(__dirname, 'fixtures', 'pob-sample.xml'), 'utf8');
+  const code = zlib.deflateSync(Buffer.from(xml)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+  assert.strictEqual(await P.decodeCode(code), xml);
+  await assert.rejects(P.decodeCode('hello'));
+  const tree = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'tree.json'), 'utf8'));
+  const { build: b, warnings } = P.toBuild(xml, data, L, { tree });
+  assert.strictEqual(b.class, 'Duelist'); assert.strictEqual(b.ascendancy, 'Master at Arms');
+  assert.deepStrictEqual(b.phases.map(p => [p.label, p.from, p.to]), [['Level 1-30', 1, 29], ['Level 30+', 30, 100]]);
+  assert.deepStrictEqual(b.phases[0].skills[0], { gem: 'Charged Slash', supports: ['Rage I', 'Rapid Attacks I'], core: true });
+  assert.strictEqual(b.phases[0].skills[1].set, 2);
+  assert.strictEqual(b.phases[1].skills.length, 1); // disabled group skipped
+  const t = b.phases[1].tree;
+  assert.strictEqual(t.keystones[0].name, "Zealot's Oath"); assert.ok(t.keystones[0].isNew);
+  assert.strictEqual(t.ascendancyPoints, 3); assert.deepStrictEqual(t.attributes, { str: 2, dex: 0, int: 0 });
+  assert.ok(b.gear[0][1].startsWith('Doom Edge (Corroded Blade): Adds 10 to 20 Physical Damage'));
+  assert.deepStrictEqual(b.guide[0].items, ['Use & abuse Parry.', 'Cap resistances first.']);
+  assert.strictEqual(P.rawUrl('https://pobb.in/AbC-12'), 'https://pobb.in/pob/AbC-12');
+  assert.strictEqual(P.rawUrl('https://example.com/x'), null);
+  assert.ok(Array.isArray(warnings));
+  console.log('pob OK');
+})().catch(e => { console.error(e); process.exit(1); });

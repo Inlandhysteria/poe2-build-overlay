@@ -1,7 +1,7 @@
 {
   "name": "poe2-build-overlay",
   "productName": "PoE2 Build Overlay",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "Path of Exile 2 overlay that follows a build level by level and advises which attribute to pick",
   "main": "boot.js",
   "scripts": {

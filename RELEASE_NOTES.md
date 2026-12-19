@@ -1,2 +1,4 @@
-- New option in Settings: **Hide the overlay when the game is not in front**. When you switch to the browser, Discord or another window the overlay hides, and it comes back when you return to the game. Showing it with Ctrl+Shift+O or the tray icon still works.
-- Off by default: turn it on in Settings. It only asks Windows which window is in front; the game is never touched.
+- **Import from Path of Building**: in Builds paste a PoB code or a pobb.in / poe.ninja / pob.codes / maxroll link. Gems, weapon sets, gear and the author's notes are imported.
+- Each passive tree in the PoB file becomes a phase (name the trees with levels, for example "Level 1-30"). Skill sets with the same names are paired with them.
+- **Passive tree** in the Notes tab for PoB builds: points, keystones, ascendancy and notables with their stats. Nodes marked NEW are the ones taken in this phase, so you know what to go for next.
+- A short "How to use Path of Building" guide is in the Builds panel and on the project page.

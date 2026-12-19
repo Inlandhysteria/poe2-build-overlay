@@ -262,6 +262,22 @@ function parseAiGuide(text) {
   return sections.filter(x => x.items.length || sections.length === 1);
 }
 
+// Passive tree highlights imported from Path of Building.
+function treeBox(phase) {
+  const t = phase.tree;
+  const li = (n) => `<li${n.isNew ? ' class="new"' : ''} title="${esc((n.stats || []).join(' · '))}"><b>${esc(n.name)}</b>${n.isNew ? ' <span class="tag">NEW</span>' : ''}<div class="small">${esc((n.stats || []).join(' · '))}</div></li>`;
+  const sort = (arr) => arr.slice().sort((a, b) => (b.isNew - a.isNew));
+  let html = `<h4>Passive tree (from Path of Building)</h4><div class="kv">${t.points} points${t.ascendancyPoints ? ` · ascendancy ${t.ascendancyPoints}` : ''}${t.jewels ? ` · ${t.jewels} jewel socket${t.jewels === 1 ? '' : 's'}` : ''}` +
+    (t.attributes ? ` · attribute nodes: <span style="color:var(--str)">STR ${t.attributes.str}</span> <span style="color:var(--dex)">DEX ${t.attributes.dex}</span> <span style="color:var(--int)">INT ${t.attributes.int}</span>` : t.attributeNodes ? ` · ${t.attributeNodes} attribute nodes` : '') + '</div>';
+  const newCount = [...t.keystones, ...t.notables, ...t.ascendancy].filter(n => n.isNew).length;
+  if (newCount) html += `<div class="small">NEW = taken in this phase (not in the previous tree): these are the ones to go for now.</div>`;
+  if (t.keystones.length) html += '<div class="small"><b>Keystones</b></div><ul class="nodes">' + sort(t.keystones).map(li).join('') + '</ul>';
+  if (t.ascendancy.length) html += '<div class="small"><b>Ascendancy</b></div><ul class="nodes">' + sort(t.ascendancy).map(li).join('') + '</ul>';
+  if (t.notables.length) html += '<div class="small"><b>Notables</b></div><ul class="nodes">' + sort(t.notables).map(li).join('') + '</ul>';
+  if (BUILD.source) html += `<div class="small">Full tree: ${link('open the PoB link', BUILD.source)} or open the build in Path of Building.</div>`;
+  return html;
+}
+
 function sessionBox() {
   const sum = L.sessionSummary(S.state.session, Date.now());
   if (!sum || !S.state.logPath && !S.state.level) return '';
@@ -275,7 +291,8 @@ function renderNotes(phase) {
   let html = `<h3>${esc(phase.label)}</h3><ul>` + (phase.notes || []).map(n => `<li>${rich(n)}</li>`).join('') + '</ul>';
   if (BUILD.campaignRewards) html += '<h4>Campaign rewards</h4><ul>' + BUILD.campaignRewards.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('') + '</ul>';
   html += sessionBox();
-  html += `<div class="small">Passive tree: follow it on the build page (variant ${esc(phase.label)}): ${link(BUILD.source, BUILD.source)}</div>`;
+  if (phase.tree) html += treeBox(phase);
+  else html += `<div class="small">Passive tree: follow it on the build page (variant ${esc(phase.label)}): ${link(BUILD.source, BUILD.source)}</div>`;
   setHTML($('tab-notes'), html);
 }
 
@@ -373,7 +390,7 @@ function renderPreview() {
   const copts = Object.keys(DATA.classes).map(n => `<option${n === b.class ? ' selected' : ''}>${esc(n)}</option>`).join('');
   box.innerHTML = `
     <div class="card" style="margin:6px 0">
-      <div><b>${esc(b.name)}</b></div>
+      <label>Name <input id="pv-name" type="text" value="${esc(b.name)}"></label>
       <label>Class <select id="pv-class">${copts}</select></label>
       <label>Main weapon <select id="pv-weapon">${wopts}</select></label>
       <label>Body armour type <select id="pv-body">${bopts}</select></label>
@@ -387,6 +404,7 @@ function renderPreview() {
 }
 function readPreview() {
   const b = pendingImport.build;
+  b.name = $('pv-name').value.trim() || b.name;
   b.class = $('pv-class').value; b.weapon = $('pv-weapon').value || null; b.body = $('pv-body').value;
   document.querySelectorAll('#imp-preview input[data-from]').forEach(el => { b.phases[+el.dataset.from].from = Math.max(1, Math.min(100, parseInt(el.value, 10) || 1)); });
   b.phases.sort((x, y) => x.from - y.from);
@@ -580,13 +598,37 @@ function bind() {
     $('imp-status').textContent = `Found ${r.build.phases.length} phases. Check the details and save.`;
     renderPreview();
   };
+  $('pob-go').onclick = async () => {
+    const v = $('pob-in').value.trim();
+    if (!v) return;
+    $('pob-go').disabled = true; pendingImport = null; renderPreview();
+    $('pob-status').textContent = 'Reading the build…';
+    try {
+      const link = /^https?:\/\//i.test(v) ? v : null;
+      let code = v;
+      if (link) {
+        const raw = PoB.rawUrl(link);
+        if (!raw) throw new Error('Unknown link: use pobb.in, poe.ninja, pob.codes or maxroll, or paste the code.');
+        code = await window.overlay.fetchPob(raw);
+      }
+      const xml = await PoB.decodeCode(code);
+      const tree = await window.overlay.getTree();
+      const r = PoB.toBuild(xml, DATA, L, { tree, link, analyse: window.Importer && window.Importer.analyse, id: (link ? link.split('/').pop() : Date.now().toString(36)).replace(/[^a-z0-9-]/gi, '').slice(0, 40) });
+      pendingImport = r;
+      $('pob-status').textContent = `Found ${r.build.phases.length} phase${r.build.phases.length === 1 ? '' : 's'}. Check the details below and save.`;
+      renderPreview();
+      $('imp-preview').scrollIntoView({ block: 'nearest' });
+    } catch (e) {
+      $('pob-status').innerHTML = `<span class="err">${esc(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))}</span>`;
+    } finally { $('pob-go').disabled = false; }
+  };
   $('imp-preview').addEventListener('click', async e => {
     if (e.target.id !== 'pv-save') return;
     const b = readPreview();
     await window.overlay.saveBuild(b);
     pendingImport = null; renderPreview();
     $('imp-status').textContent = 'Saved. The overlay now follows this build.';
-    $('imp-url').value = '';
+    $('imp-url').value = ''; $('pob-in').value = ''; $('pob-status').textContent = '';
     await reloadData();
   });
 }

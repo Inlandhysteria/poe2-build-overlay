@@ -93,6 +93,19 @@
       <div id="build-list"></div>
       <div class="row"><button id="share-import">Import a build file</button><input id="share-file" type="file" accept=".json,application/json" class="hidden"><span id="share-status" class="small"></span></div>
       <div class="small">Share a build with a friend: press <b>Share</b> next to it to save a file (AI guide included), send it, and they open it with <b>Import a build file</b>.</div>
+      <h3 style="margin-top:10px">Import from Path of Building</h3>
+      <div class="small">Paste a PoB code or a pobb.in / poe.ninja / pob.codes / maxroll link. Each passive tree in PoB becomes a phase: name the trees with levels (for example "Level 1-30", "Level 30+").</div>
+      <div class="row"><input id="pob-in" type="text" placeholder="PoB code or link"><button id="pob-go">Import</button></div>
+      <div id="pob-status" class="small"></div>
+      <details class="small"><summary>How to use Path of Building</summary>
+        <ol>
+          <li>Download <a data-href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest">Path of Building Community for PoE 2</a> (Windows installer) and open it.</li>
+          <li>To use a guide's build: <b>Import/Export Build</b> → paste the guide's PoB link or code in "Import from website / code" → <b>Import</b>.</li>
+          <li>To share yours: <b>Import/Export Build</b> → <b>Generate</b>, then <b>Copy</b> (or <b>Share</b> for a pobb.in link).</li>
+          <li>Here: paste the code or the link above and press <b>Import</b>. Gems, passive tree highlights, gear and the author's notes are imported.</li>
+          <li>Tip: in PoB keep one tree per stage of the build (top of the Tree tab), named with the level where it starts. Skill sets with the same names are paired with them.</li>
+        </ol>
+      </details>
       <h3 style="margin-top:10px">Import from Mobalytics</h3>
       <div id="web-import-help" class="small web-only"></div>
       <div class="small desktop-only">Paste the link of a PoE 2 build page. A window with the page opens and closes by itself when done (accept the cookie banner if it shows up).</div>
@@ -138,6 +151,8 @@
 </div>
 <script src="logic.js"></script>
 <script src="items.js"></script>
+<script src="pob.js"></script>
+<script src="importer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

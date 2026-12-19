@@ -322,5 +322,5 @@ function analyse(phases, data, L, mainWeapon, raw) {
   return out;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange };
-else window.Importer = { scrapePage, toBuild, levelRange };
+if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange, analyse };
+else window.Importer = { scrapePage, toBuild, levelRange, analyse };

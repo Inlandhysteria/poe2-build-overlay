@@ -123,3 +123,5 @@ button.link { background: none; border: none; color: var(--gold); padding: 0 2px
 .zone.high { color: #ffb0a5; background: rgba(224,87,74,.15); border: 1px solid #7a3f38; }
 .zone.low { color: var(--gold); background: rgba(217,164,65,.1); border: 1px solid #7a6233; }
 body.compact .zone { display: none; }
+/* Passive tree highlights */
+ul.nodes { margin: 2px 0 6px; padding-left: 16px; } ul.nodes li { margin: 2px 0; } ul.nodes li.new b { color: var(--gold); }

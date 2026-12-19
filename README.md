@@ -32,6 +32,18 @@ https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the b
 - **Tabs**: Gems, Gear, Guide (weapon sets, stances, rotation), Notes, Attributes table. Links open in your browser.
 - **Builds**: pick the build in use with **Use**. Each build remembers its own character (⚙ → Character to follow) and attributes, and the overlay switches build by itself when one of those characters levels up. Import any Mobalytics PoE 2 build page. A window with the page opens and closes by itself; check the phases' starting levels, weapon and armour type, then save. If an import fails, the overlay writes `import-debug.txt` you can send for a fix.
 
+## Import from Path of Building
+
+Builds panel → **Import from Path of Building**: paste a PoB code or a link from pobb.in, poe.ninja, pob.codes or maxroll. Each passive tree of the PoB file becomes a phase; the Notes tab then shows its keystones, ascendancy and notables, with **NEW** on the ones taken in that phase.
+
+### How to use Path of Building
+
+1. Download [Path of Building Community for PoE 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest) (Windows installer) and open it.
+2. To use a guide's build: **Import/Export Build** → paste the guide's PoB link or code under "Import from website / code" → **Import**.
+3. To share your own: **Import/Export Build** → **Generate**, then **Copy** (code) or **Share** (pobb.in link).
+4. In the overlay: Builds → Import from Path of Building → paste → **Import** → check the phases → **Save and use this build**.
+5. Tip: keep one passive tree per stage of the build (menu at the bottom of PoB's Tree tab), named with the level it starts at ("Level 1-30", "Level 30+", "Endgame"). Name the skill sets the same way to pair them.
+
 ## Phase changes
 
 A few levels before the build changes phase (see Look-ahead in Settings, minimum 3), the Gems tab shows what will change: skills to add or remove and supports to swap or upgrade. When the new phase starts, the list becomes a checklist; ticks are saved with the build.

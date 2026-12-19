@@ -178,6 +178,13 @@
     resetSession: () => { state.session = window.Logic.newSession(Date.now(), state.level); push(); },
     clickThrough: () => {}, hoverBar: () => {}, showFile: () => {}, hide: () => {}, quit: () => {},
     openExternal: (url) => { try { const u = new URL(url); if (/^https?:$/.test(u.protocol)) window.open(u.toString(), '_blank', 'noopener'); } catch { /* ignore */ } },
+    getTree: () => fetch('data/tree.json').then(r => r.json()),
+    fetchPob: async (url) => {
+      let r;
+      try { r = await fetch(url); } catch { throw new Error('The browser could not download the link: in PoB press Generate, then Copy, and paste the code instead.'); }
+      if (!r.ok) throw new Error(`The site answered ${r.status}`);
+      return r.text();
+    },
     getBuild: async (id) => (await allBuilds())[id] || null,
     importBuild: importText,
     saveBuild: async (build) => {

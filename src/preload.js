@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('overlay', {
   importBuild: (url) => ipcRenderer.invoke('import-build', url),
   saveBuild: (b) => ipcRenderer.invoke('save-build', b),
   saveFile: (name, text) => ipcRenderer.invoke('save-file', name, text),
+  getTree: () => ipcRenderer.invoke('get-tree'),
+  fetchPob: (url) => ipcRenderer.invoke('fetch-pob', url),
   getBuild: (id) => ipcRenderer.invoke('get-build', id),
   selectBuild: (id) => ipcRenderer.invoke('select-build', id),
   deleteBuild: (id) => ipcRenderer.invoke('delete-build', id),
