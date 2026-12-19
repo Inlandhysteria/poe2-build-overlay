@@ -1,2 +1,3 @@
-- Tray icon fixed: it was an empty square on Windows. The window and taskbar now use the same icon.
-- Notes: the vendor search regex has a Copy button and a short explanation of where to paste it.
+- In-depth guides with your own AI: Guide → Copy AI prompt, paste it in ChatGPT/Claude/Gemini, paste the answer back and Save guide. Stored with the build.
+- Imported builds get extra guide sections computed from game data: what each weapon set must hold, Spirit, support capacity by phase, skill changes between phases, sources to cross-check.
+- Fixed weapon requirements for gems with variants (Parry needs a Buckler; Mace Strike and Sword Slash work with one- and two-handed weapons).

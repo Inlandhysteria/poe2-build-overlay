@@ -99,3 +99,6 @@ body.web #bar { -webkit-app-region: no-drag; }
 #onboard .ob-main { background: var(--gold); color: #1a140c; font-weight: 700; border-color: var(--gold); padding: 3px 14px; }
 a.bm { display: inline-block; padding: 1px 8px; border: 1px solid var(--gold); border-radius: 4px; color: var(--gold); text-decoration: none; cursor: grab; }
 #reconnect { margin: 6px 8px 0; padding: 6px 8px; border: 1px solid var(--int); border-radius: 6px; background: rgba(30,45,80,.85); display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#ai-box { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+#ai-box textarea { width: 100%; box-sizing: border-box; margin: 6px 0; background: #14110e; color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; resize: vertical; }
+.ai-tag { font-size: 10px; color: var(--int); border: 1px solid var(--int); border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: middle; }

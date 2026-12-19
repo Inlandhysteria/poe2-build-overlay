@@ -94,10 +94,69 @@ function renderGear(rec) {
 }
 
 function renderGuide() {
-  const g = BUILD.guide || [];
-  let html = g.map(sec => `<h4>${esc(sec.title)}</h4><ul>${sec.items.map(i => `<li>${rich(i)}</li>`).join('')}</ul>`).join('');
+  const sec = (x, ai) => `<h4>${esc(x.title)}${ai ? '<span class="ai-tag">AI</span>' : ''}</h4>` +
+    (x.items.length ? `<ul>${x.items.map(i => `<li>${rich(i)}</li>`).join('')}</ul>` : '');
+  let html = '';
+  if (BUILD.aiGuide && BUILD.aiGuide.sections.length) {
+    html += `<div class="small">In-depth guide written by ${esc(BUILD.aiGuide.by || 'an AI')} on ${esc(BUILD.aiGuide.date)}: check important facts in the sources.</div>`;
+    html += BUILD.aiGuide.sections.map(x => sec(x, true)).join('');
+  }
+  html += (BUILD.guide || []).map(x => sec(x, false)).join('');
   if (BUILD.links && BUILD.links.length) html += '<h4>Links</h4><ul>' + BUILD.links.map(([l, u]) => `<li>${link(l, u)}</li>`).join('') + '</ul>';
-  $('tab-guide').innerHTML = html || '<div class="small">No guide for this build.</div>';
+  $('guide-content').innerHTML = html || '<div class="small">No guide for this build.</div>';
+  $('ai-remove').classList.toggle('hidden', !BUILD.aiGuide);
+}
+
+// Request for the user's own AI: everything the tool knows about the build, plus how to research it.
+function aiPrompt() {
+  const name = (n) => { const g = L.findGem(DATA, n); return g ? (Object.keys(DATA.gems).find(k => DATA.gems[k] === g) || n) : n; };
+  const lines = [];
+  lines.push(`You are an expert Path of Exile 2 player and guide writer. Write an in-depth, practical guide for the build below, for patch ${DATA.gameVersion || 'current'} of Path of Exile 2 (not Path of Exile 1).`);
+  lines.push('', '# Build');
+  lines.push(`Name: ${BUILD.name}`);
+  if (BUILD.source) lines.push(`Build page: ${BUILD.source}`);
+  lines.push(`Class: ${BUILD.class || '?'}${BUILD.ascendancy ? ' / ' + BUILD.ascendancy : ''}`);
+  if (BUILD.weapon) lines.push(`Main weapon: ${BUILD.weapon}`);
+  if (BUILD.body) lines.push(`Body armour type: ${BODY_LABEL[BUILD.body] || BUILD.body}`);
+  for (const p of BUILD.phases) {
+    lines.push('', `## Phase "${p.label}" (character level ${p.from}-${p.to})` + (p.capacity ? ` – support gem capacity Str ${p.capacity.str} / Dex ${p.capacity.dex} / Int ${p.capacity.int}` : '') + (p.spirit ? ` – spirit budget ${p.spirit}` : ''));
+    for (const k of p.skills) {
+      const g = L.findGem(DATA, k.gem);
+      const bits = [];
+      if (k.set) bits.push(`weapon set ${k.set}`);
+      if (k.spirit) bits.push(`spirit ${k.spirit}`);
+      if (g && g.weapon) bits.push(`requires ${g.weapon}`);
+      lines.push(`- ${name(k.gem)}${bits.length ? ' [' + bits.join(', ') + ']' : ''}${k.supports.length ? ': ' + k.supports.join(', ') : ''}`);
+    }
+    if (p.notes && p.notes.length) lines.push('Notes from the build page: ' + p.notes.slice(0, 6).join(' / '));
+  }
+  const pageGuide = (BUILD.guide || []).filter(x => /build page/i.test(x.title));
+  for (const x of pageGuide) lines.push('', `## ${x.title}`, ...x.items.slice(0, 25).map(i => '- ' + i));
+  lines.push('', '# How to research');
+  lines.push('Use web search. Read the build page first, then cross-check with: poe2db.tw (skill and support details), poe2wiki.net, the patch notes on pathofexile.com, Reddit r/PathOfExile2, and recent YouTube or Maxroll / Mobalytics guides for the same skills and ascendancy. Prefer recent sources (this patch). When sources disagree, say so and explain which is more likely right. Do not invent numbers: if you are not sure, write "(unverified)".');
+  lines.push('', '# Output format (important)');
+  lines.push('Reply with Markdown only, in English, using exactly these level-2 headings in this order, each followed by short bullet points ("- "):');
+  lines.push('## Overview', '## Levelling route (what to do at which level)', '## Rotation and playstyle (mapping and bosses)', '## Weapon sets (what goes on each set, how swapping works, whether set II/III weapons need stats)', '## Skill and support interactions', '## Gear priorities by phase', '## Attributes, defences and resistances', '## Common mistakes', '## Sources (one URL per bullet)');
+  lines.push('Keep bullets concise (one or two sentences). No introduction or closing text outside these sections.');
+  return lines.join('\n');
+}
+
+// Markdown answer -> sections of bullets.
+function parseAiGuide(text) {
+  const sections = [];
+  let cur = null;
+  const isHead = (l) => l.match(/^#{1,4}\s+(.+)$/) || l.match(/^\*\*(.+?)\*\*:?$/);
+  const all = String(text).replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  const hasHeads = all.some(l => /^#{1,4}\s/.test(l));
+  for (const line of all) {
+    const h = isHead(line);
+    if (h) { cur = { title: h[1].replace(/\*\*/g, '').replace(/\s*\([^)]*\)\s*$/, '').trim(), items: [] }; sections.push(cur); continue; }
+    if (!cur) { if (hasHeads) continue; cur = { title: 'Overview', items: [] }; sections.push(cur); }
+    const item = line.replace(/^([-*•]|\d+[.)])\s+/, '').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1 $2');
+    if (/^[-*•]|^\d+[.)]\s/.test(line) || !cur.items.length) cur.items.push(item);
+    else cur.items[cur.items.length - 1] += ' ' + item;
+  }
+  return sections.filter(x => x.items.length || sections.length === 1);
 }
 
 function renderNotes(phase) {
@@ -267,6 +326,24 @@ function bind() {
   $('btn-update').onclick = () => { if (S.config.compact) window.overlay.setConfig({ compact: false }); if (UPD.status === 'available' || UPD.status === 'ready') installUpdate(); else showPanel('settings'); };
   $('update-bar').addEventListener('click', e => { if (e.target.dataset.upd) installUpdate(); });
   $('upd-check').onclick = () => window.overlay.checkUpdate();
+  $('ai-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(aiPrompt()); $('ai-status').textContent = 'Prompt copied: paste it in your AI.'; }
+    catch { $('ai-paste').value = aiPrompt(); $('ai-paste').select(); $('ai-status').textContent = 'Copy the selected text (Ctrl+C), then clear this box.'; }
+  };
+  $('ai-save').onclick = async () => {
+    const sections = parseAiGuide($('ai-paste').value);
+    if (!sections.length || sections.reduce((a, x) => a + x.items.length, 0) < 3) { $('ai-status').textContent = 'That does not look like a guide: paste the whole answer.'; return; }
+    const by = 'your AI';
+    const b = { ...BUILD, aiGuide: { sections, date: new Date().toISOString().slice(0, 10), by } };
+    await window.overlay.saveBuild(b);
+    $('ai-paste').value = ''; $('ai-status').textContent = `Saved: ${sections.length} sections.`;
+    await reloadData();
+  };
+  $('ai-remove').onclick = async () => {
+    if (!confirm('Remove the AI guide from this build?')) return;
+    const b = { ...BUILD }; delete b.aiGuide;
+    await window.overlay.saveBuild(b); await reloadData();
+  };
   $('upd-install').onclick = () => installUpdate();
   $('btn-hide').onclick = () => window.overlay.quit();
   $('btn-min').onclick = () => window.overlay.hide();

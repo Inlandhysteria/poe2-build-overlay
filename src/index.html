@@ -64,7 +64,16 @@
 
     <section id="tab-gems" class="tab card"></section>
     <section id="tab-gear" class="tab card hidden"></section>
-    <section id="tab-guide" class="tab card hidden"></section>
+    <section id="tab-guide" class="tab card hidden">
+      <div id="guide-content"></div>
+      <div id="ai-box">
+        <h4>In-depth guide with your AI</h4>
+        <div class="small">Use any AI you have (ChatGPT, Claude, Gemini…, with web search on): 1. press <b>Copy AI prompt</b> and paste it in a new chat; 2. copy the whole answer; 3. paste it below and press <b>Save guide</b>. It is saved with this build.</div>
+        <div class="row"><button id="ai-copy">Copy AI prompt</button><button id="ai-remove" class="hidden">Remove AI guide</button></div>
+        <textarea id="ai-paste" rows="4" placeholder="Paste the AI's answer here"></textarea>
+        <div class="row"><button id="ai-save">Save guide</button><span id="ai-status" class="small"></span></div>
+      </div>
+    </section>
     <section id="tab-notes" class="tab card hidden"></section>
     <section id="tab-table" class="tab card hidden"></section>
 

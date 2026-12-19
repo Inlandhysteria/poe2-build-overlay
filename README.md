@@ -32,6 +32,9 @@ https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the b
 - **Tabs**: Gems, Gear, Guide (weapon sets, stances, rotation), Notes, Attributes table. Links open in your browser.
 - **Builds**: import any Mobalytics PoE 2 build page. A window with the page opens and closes by itself; check the phases' starting levels, weapon and armour type, then save. If an import fails, the overlay writes `import-debug.txt` you can send for a fix.
 
+## In-depth guides with your own AI
+Imported builds get a guide computed from the page and the game data (weapon sets, Spirit, support capacity, phase changes, sources). For a deeper guide that cross-checks web sources, open **Guide → Copy AI prompt**, paste it into any AI chat you use (ChatGPT, Claude, Gemini… with web search on), then paste the answer back and press **Save guide**. It is stored with the build; nothing is sent anywhere by the tool and no API key is needed.
+
 ## Shortcuts
 - `Ctrl+Shift+O` show/hide (or the tray icon next to the clock; ✕ quits, – hides)
 - `Ctrl+Shift+L` click-through (clicks go to the game; the title bar stays clickable)
