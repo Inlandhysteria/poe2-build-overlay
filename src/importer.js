@@ -52,18 +52,25 @@ async function scrapePage() {
   function readCards(sec) {
     const expand = Array.from(sec.querySelectorAll('button, [role=button]')).find(b => /expand skills/i.test(txt(b)));
     if (expand) expand.click();
-    let cands = Array.from(sec.querySelectorAll('[role=button], button')).filter(el => {
+    const isCard = (el) => {
       const l = lines(el);
-      return l.length >= 2 && /^\d{1,2}$/.test(l[0]) && !/^(set|spirit)\b/i.test(l[1]);
-    });
-    cands = outermost(cands);
+      return l.length >= 2 && /^\d{1,2}$/.test(l[0]) && !/^(set|spirit|level|lv)\b/i.test(l[1]) && !/^\d+$/.test(l[1]);
+    };
+    let cands = outermost(Array.from(sec.querySelectorAll('[role=button], button')).filter(isCard));
+    if (!cands.length) {
+      // Cards that are plain elements: keep elements starting with a number that contain no card
+      // with a different number (that would be the list around several cards).
+      const all = Array.from(sec.querySelectorAll('div, li, a, article')).filter(isCard);
+      const first = (el) => lines(el)[0];
+      cands = outermost(all.filter(el => !all.some(o => o !== el && el.contains(o) && first(o) !== first(el))));
+    }
     return cands.map(el => {
       const l = lines(el);
       const card = { gem: l[1], supports: [], tags: [] };
       for (const s of l.slice(2)) {
         if (/^set\s*\d+$/i.test(s)) card.set = parseInt(s.replace(/\D/g, ''), 10);
         else if (/^spirit\s*\d+$/i.test(s)) card.spirit = parseInt(s.replace(/\D/g, ''), 10);
-        else if (/^\+?\d+$/.test(s)) card.tags.push(s);
+        else if (/^\+?\d+$/.test(s) || /^(level|lv\.?)\s*\d+$/i.test(s)) card.tags.push(s);
         else card.supports.push(s);
       }
       card.alts = Array.from(el.querySelectorAll('img[alt]')).map(i => i.getAttribute('alt'));
@@ -73,8 +80,12 @@ async function scrapePage() {
   const sig = () => { const s = skillSec(); return s ? readCards(s).map(c => c.card.gem + ':' + c.card.supports.join(',')).join('|') : ''; };
 
   const variants = [];
-  for (let i = 0; i < tabLabels.length; i++) {
-    const label = tabLabels[i];
+  // Pages without variant tabs have a single list of skills.
+  const noTabs = !tabLabels.some(l => !/my character/i.test(l));
+  const labels = noTabs ? ['All levels'] : tabLabels;
+  for (let i = 0; i < labels.length; i++) {
+    const label = labels[i];
+    if (!noTabs) {
     if (/my character/i.test(label)) continue;
     const before = sig();
     const tab = tabsIn(skillSec())[i];
@@ -91,6 +102,11 @@ async function scrapePage() {
       if (s && s === last) stable++; else stable = 0;
       last = s;
       if (stable >= 3 && (s !== before || i === 0 || isSel)) break;
+    }
+    } else {
+      // Let lazy content settle.
+      let last = '', stable = 0;
+      for (let k = 0; k < 40 && stable < 3; k++) { await sleep(250); const s2 = sig(); if (s2 && s2 === last) stable++; else stable = 0; last = s2; }
     }
     const sec = skillSec();
     const cards = readCards(sec);
