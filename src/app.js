@@ -303,6 +303,7 @@ function renderSettings() {
   set('set-opacity', c.opacity);
   $('set-weapon').checked = !!c.weapon; $('set-body').checked = !!c.body; $('set-util').checked = !!c.includeUtility;
   $('set-itemcheck').checked = c.itemCheck !== false;
+  $('set-autohide').checked = !!c.hideWhenUnfocused;
   $('log-status').textContent = `Log: ${st.logStatus || '-'}${st.logPath ? ' (' + st.logPath + ')' : ''}`;
 }
 
@@ -500,6 +501,7 @@ function bind() {
     const t = (e.clipboardData || window.clipboardData).getData('text');
     if (t && /^\s*Item Class:/i.test(t)) { e.preventDefault(); showItem(t); }
   });
+  $('set-autohide').onchange = e => window.overlay.setConfig({ hideWhenUnfocused: e.target.checked });
   $('set-itemcheck').onchange = e => window.overlay.setConfig({ itemCheck: e.target.checked });
   $('attr-table').addEventListener('change', e => { const a = e.target.dataset.attr; if (a) setAttrs({ [a]: Math.max(0, parseInt(e.target.value, 10) || 0) }); });
   $('attr-table').addEventListener('click', e => { const a = e.target.dataset.add; if (a) setAttrs({ [a]: (S.config.attrs[a] || 0) + 5 }); });

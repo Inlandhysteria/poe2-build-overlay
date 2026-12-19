@@ -280,6 +280,7 @@ app.whenReady().then(() => {
   setInterval(() => updater.check(false), 6 * 3600 * 1000);
   globalShortcut.register('CommandOrControl+Shift+K', () => { config.compact = !config.compact; applyCompact(); pushState(); });
   startClipboardWatch();
+  startForegroundWatch();
 });
 
 // Item check: when the game copies an item (Ctrl+C over it), the text lands in the clipboard.
@@ -305,12 +306,61 @@ async function startClipboardWatch() {
     } finally { busy = false; }
   }, 400);
 }
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => { globalShortcut.unregisterAll(); stopForegroundWatch(); });
 
 
 function toggleVisible() {
   if (!win) return;
-  if (win.isVisible()) win.hide(); else { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); }
+  if (win.isVisible()) { userHidden = true; win.hide(); } else { userHidden = false; manualShowUntil = Date.now() + 5000; win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); }
+}
+
+// ---- Hide when the game is not in front (Windows) ----
+// A small PowerShell loop prints the process that owns the foreground window when it changes.
+// It only asks Windows which window is in front; the game is never touched.
+let userHidden = false, manualShowUntil = 0, fgProc = null, fgHideTimer = null, fgState = 'off';
+const FG_SCRIPT = `
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class FG { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); }
+"@
+$last = ''
+while ($true) {
+  $p = 0; [void][FG]::GetWindowThreadProcessId([FG]::GetForegroundWindow(), [ref]$p)
+  $n = ''; try { $n = (Get-Process -Id $p -ErrorAction Stop).ProcessName } catch {}
+  $s = "$p $n"
+  if ($s -ne $last) { [Console]::Out.WriteLine($s); [Console]::Out.Flush(); $last = $s }
+  Start-Sleep -Milliseconds 400
+}`;
+function onForeground(pid, name) {
+  if (!win || !config.hideWhenUnfocused) return;
+  const isGame = /^PathOfExile/i.test(name);
+  const isUs = pid === process.pid || /^PoE2 Build Overlay$|^electron$/i.test(name);
+  clearTimeout(fgHideTimer);
+  if (isGame) { if (!userHidden && !win.isVisible()) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); } }
+  else if (!isUs && pid) fgHideTimer = setTimeout(() => { if (win && win.isVisible() && Date.now() > manualShowUntil) win.hide(); }, 700);
+}
+function startForegroundWatch() {
+  stopForegroundWatch();
+  if (process.platform !== 'win32' || !config.hideWhenUnfocused) { fgState = 'off'; return; }
+  const { spawn } = require('child_process');
+  const enc = Buffer.from(FG_SCRIPT, 'utf16le').toString('base64');
+  try {
+    fgProc = spawn('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (e) { noteError('foreground', e); fgState = 'failed'; return; }
+  fgState = 'on';
+  let buf = '';
+  fgProc.stdout.on('data', (d) => {
+    buf += d.toString();
+    const lines = buf.split(/\r?\n/); buf = lines.pop();
+    for (const l of lines) { const m = /^(\d+)\s*(.*)$/.exec(l.trim()); if (m) onForeground(+m[1], m[2]); }
+  });
+  fgProc.on('error', (e) => { noteError('foreground', e); fgState = 'failed'; });
+  fgProc.on('exit', () => { fgProc = null; if (fgState === 'on') fgState = 'stopped'; });
+}
+function stopForegroundWatch() {
+  clearTimeout(fgHideTimer);
+  if (fgProc) { const p = fgProc; fgProc = null; fgState = 'off'; try { p.kill(); } catch { /* gone */ } }
 }
 
 // Tray icon: the overlay is always reachable (and closable) even while hidden.
@@ -347,6 +397,7 @@ ipcMain.on('set-config', (_e, patch) => {
   if ('opacity' in patch && win) win.setOpacity(config.opacity);
   saveConfig();
   if (compactChanged) applyCompact();
+  if ('hideWhenUnfocused' in patch) { startForegroundWatch(); if (!config.hideWhenUnfocused && win && !userHidden) win.showInactive(); }
   if (restart) { state.level = null; state.name = null; startWatcher(); } else pushState();
 });
 ipcMain.on('hover-bar', (_e, over) => { if (clickThrough && win) win.setIgnoreMouseEvents(!over, { forward: true }); });
@@ -356,7 +407,7 @@ ipcMain.handle('browse-log', async () => {
 });
 ipcMain.on('click-through', (_e, on) => setClickThrough(on));
 ipcMain.on('open-external', (_e, url) => openExternal(url));
-ipcMain.on('hide', () => win && win.hide());
+ipcMain.on('hide', () => { userHidden = true; if (win) win.hide(); });
 ipcMain.on('quit', () => app.quit());
 
 // ---- Builds ----
@@ -440,7 +491,7 @@ ipcMain.handle('report', () => {
     `PoE2 Build Overlay ${VERSION} (bundled ${(global.overlayBoot || {}).bundledVersion || '?'}), Electron ${process.versions.electron}, ${process.platform} ${require('os').release()}`,
     `Log: ${state.logStatus} · ${redact(state.logPath)} · level ${state.level || '-'} · area ${state.areaLevel || '-'}`,
     `Build: ${b.name || '-'} (${b.id || '-'}, ${b.bundled ? 'bundled' : 'imported'}) · ${Object.keys(readBuilds()).length} builds`,
-    `Settings: maxGem ${config.maxGemLevel}, look-ahead ${config.lookahead}, weapon ${config.weapon}, body ${config.body}, utility ${config.includeUtility}, reduction ${config.weaponReduction}%, compact ${config.compact}`,
+    `Settings: maxGem ${config.maxGemLevel}, look-ahead ${config.lookahead}, weapon ${config.weapon}, body ${config.body}, utility ${config.includeUtility}, reduction ${config.weaponReduction}%, compact ${config.compact}, item check ${config.itemCheck !== false}, hide when unfocused ${!!config.hideWhenUnfocused} (${fgState})`,
     `Update: ${JSON.stringify(updater.state())}`,
     'Recent errors:', ...(recentErrors.length ? recentErrors : ['none']),
   ].join('\n');

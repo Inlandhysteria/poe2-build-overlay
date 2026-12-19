@@ -1,2 +1,2 @@
-- Share builds: in Builds press **Share** to save a file with the whole build (AI guide included). A friend opens it with **Import a build file**, on the desktop app or the web version.
-- Client.txt is found by itself on first start in more places: the folder of the running game, every Steam library (Steam path read from Windows), standalone and Epic installs on any drive. If the game is not running yet, the overlay keeps looking and connects as soon as you start it.
+- New option in Settings: **Hide the overlay when the game is not in front**. When you switch to the browser, Discord or another window the overlay hides, and it comes back when you return to the game. Showing it with Ctrl+Shift+O or the tray icon still works.
+- Off by default: turn it on in Settings. It only asks Windows which window is in front; the game is never touched.

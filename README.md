@@ -40,6 +40,10 @@ A few levels before the build changes phase (see Look-ahead in Settings, minimum
 
 From Client.txt the overlay knows the level of the zone you enter. If it is outside the range where the game gives full experience (3 + your level / 16 levels), a line warns you. The Notes tab shows this session: time, levels gained, levels per hour, deaths and time per act.
 
+## Hide when the game is not in front
+
+Settings → **Hide the overlay when the game is not in front** (desktop, Windows, off by default). The overlay hides when another window is in front and comes back with the game. A hidden PowerShell loop asks Windows which window is in front; nothing else is read.
+
 ## Sharing builds
 
 Builds panel → **Share** saves a `.poe2build.json` file with the whole build, AI guide included. Your friend opens it with **Import a build file** (desktop or web).
