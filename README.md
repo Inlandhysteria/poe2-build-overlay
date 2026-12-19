@@ -33,7 +33,7 @@ https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the b
 - **Builds**: import any Mobalytics PoE 2 build page. A window with the page opens and closes by itself; check the phases' starting levels, weapon and armour type, then save. If an import fails, the overlay writes `import-debug.txt` you can send for a fix.
 
 ## Shortcuts
-- `Ctrl+Shift+O` show/hide
+- `Ctrl+Shift+O` show/hide (or the tray icon next to the clock; ✕ quits, – hides)
 - `Ctrl+Shift+L` click-through (clicks go to the game; the title bar stays clickable)
 - `Ctrl+Shift+K` compact mode (title bar only, with the next attribute)
 

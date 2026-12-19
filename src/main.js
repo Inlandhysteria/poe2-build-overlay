@@ -1,5 +1,5 @@
 // Main process: always-on-top overlay window, Client.txt reader, build library and Mobalytics importer.
-const { app, BrowserWindow, globalShortcut, ipcMain, dialog, screen, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, dialog, screen, shell, Tray, Menu, nativeImage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const Logic = require('./logic');
@@ -29,6 +29,11 @@ const DEFAULTS = {
   compact: false,
   activeBuild: 'cyclone-duelist-build-leveling-starter',
 };
+
+// Only one copy at a time: starting it again shows the running one.
+const firstInstance = app.requestSingleInstanceLock();
+if (!firstInstance) app.quit();
+app.on('second-instance', () => { if (win) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); } });
 
 let config = loadConfig();
 let win = null;
@@ -201,9 +206,11 @@ function setClickThrough(on) {
 }
 
 app.whenReady().then(() => {
+  if (!firstInstance) return;
   createWindow();
   startWatcher();
-  globalShortcut.register('CommandOrControl+Shift+O', () => { if (win.isVisible()) win.hide(); else { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); } });
+  globalShortcut.register('CommandOrControl+Shift+O', toggleVisible);
+  createTray();
   globalShortcut.register('CommandOrControl+Shift+L', () => setClickThrough(!clickThrough));
   // Look for updates shortly after start, then every 6 hours.
   setTimeout(() => updater.check(false), 8000);
@@ -211,6 +218,30 @@ app.whenReady().then(() => {
   globalShortcut.register('CommandOrControl+Shift+K', () => { config.compact = !config.compact; applyCompact(); pushState(); });
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());
+
+
+function toggleVisible() {
+  if (!win) return;
+  if (win.isVisible()) win.hide(); else { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); }
+}
+
+// Tray icon: the overlay is always reachable (and closable) even while hidden.
+let tray = null;
+function createTray() {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="1" y="1" width="30" height="30" rx="6" fill="#1b1814" stroke="#d9a441" stroke-width="2"/><path d="M8 24 L16 7 L24 24 Z" fill="#d9a441"/></svg>';
+  let img = nativeImage.createFromDataURL('data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'));
+  if (img.isEmpty()) img = nativeImage.createFromPath(process.execPath);
+  try {
+    tray = new Tray(img.resize({ width: 16, height: 16 }));
+  } catch (e) { console.error('tray', e.message); return; }
+  tray.setToolTip('PoE2 Build Overlay');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Show / hide (Ctrl+Shift+O)', click: toggleVisible },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() },
+  ]));
+  tray.on('click', toggleVisible);
+}
 app.on('window-all-closed', () => app.quit());
 
 ipcMain.handle('get-data', () => {

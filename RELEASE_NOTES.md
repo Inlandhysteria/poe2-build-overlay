@@ -1,3 +1,5 @@
-- Automatic updates: the overlay checks GitHub for new versions and installs code updates (a few hundred KB) with one click. Settings → Updates shows the installed version.
-- If an update fails to start three times, the overlay goes back to the bundled version by itself.
-- New web version: https://inlandhysteria.github.io/poe2-build-overlay/ (same tool in the browser, nothing to install).
+- ✕ now really closes the overlay (before it only hid it and the program kept running in the background). The new – button hides it; Ctrl+Shift+O or the tray icon brings it back.
+- Tray icon (next to the clock) with Show/hide and Quit.
+- Starting the program twice no longer opens two copies.
+- Mobalytics import works on build pages without level tabs (single skill list).
+- Settings link to the web version.

@@ -265,7 +265,8 @@ function bind() {
   $('update-bar').addEventListener('click', e => { if (e.target.dataset.upd) installUpdate(); });
   $('upd-check').onclick = () => window.overlay.checkUpdate();
   $('upd-install').onclick = () => installUpdate();
-  $('btn-hide').onclick = () => window.overlay.hide();
+  $('btn-hide').onclick = () => window.overlay.quit();
+  $('btn-min').onclick = () => window.overlay.hide();
   $('btn-click').onclick = () => window.overlay.clickThrough(!S.clickThrough);
   $('btn-compact').onclick = () => window.overlay.setConfig({ compact: !S.config.compact });
   $('btn-settings').onclick = () => { if (S.config.compact) window.overlay.setConfig({ compact: false }); showPanel('settings'); };
