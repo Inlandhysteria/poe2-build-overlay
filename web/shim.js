@@ -47,6 +47,29 @@
       if (live) emit('levelup', { from: prev, to: ev.level, name: ev.name, cls: ev.cls });
     }
   }
+  // The file handle is kept in IndexedDB so the next visit only needs one click to reconnect.
+  const idb = (mode, fn) => new Promise((res, rej) => {
+    const o = indexedDB.open('poe2overlay', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onsuccess = () => { const tx = o.result.transaction('kv', mode); const r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); };
+    o.onerror = () => rej(o.error);
+  });
+  const saveHandle = (h) => idb('readwrite', st => st.put(h, 'log')).catch(() => {});
+  const loadHandle = () => idb('readonly', st => st.get('log')).catch(() => null);
+  async function reconnect() {
+    const h = await loadHandle();
+    if (!h) return false;
+    try { if ((await h.requestPermission({ mode: 'read' })) !== 'granted') return false; await startLog(h); return true; }
+    catch { return false; }
+  }
+  async function pickLog() {
+    if (!canReadFiles()) { alert('This browser cannot follow Client.txt. Use Chrome or Edge, or set the level by hand.'); return false; }
+    try {
+      const [h] = await window.showOpenFilePicker({ id: 'poe2log', types: [{ description: 'Client.txt', accept: { 'text/plain': ['.txt'] } }] });
+      await startLog(h); saveHandle(h); return true;
+    } catch { return false; }
+  }
+
   async function startLog(h) {
     clearInterval(timer);
     handle = h; partial = ''; state.level = null; state.name = null;
@@ -110,14 +133,7 @@
       config = { ...config, ...patch }; save();
       if (restart && handle) startLog(handle); else push();
     },
-    browseLog: async () => {
-      if (!canReadFiles()) { alert('This browser cannot follow Client.txt. Use Chrome or Edge, or set the level by hand.'); return null; }
-      try {
-        const [h] = await window.showOpenFilePicker({ types: [{ description: 'Client.txt', accept: { 'text/plain': ['.txt'] } }] });
-        await startLog(h);
-      } catch { /* cancelled */ }
-      return null;
-    },
+    browseLog: async () => { await pickLog(); return null; },
     clickThrough: () => {}, hoverBar: () => {}, showFile: () => {}, hide: () => {}, quit: () => {},
     openExternal: (url) => { try { const u = new URL(url); if (/^https?:$/.test(u.protocol)) window.open(u.toString(), '_blank', 'noopener'); } catch { /* ignore */ } },
     importBuild: importText,
@@ -139,6 +155,73 @@
     onState: (cb) => { listeners.state.push(cb); setTimeout(push, 0); },
     onLevelUp: (cb) => listeners.levelup.push(cb),
   };
-  document.addEventListener('DOMContentLoaded', setupImportHelp);
-  if (document.readyState !== 'loading') setupImportHelp();
+  const DESKTOP = 'https://github.com/Inlandhysteria/poe2-build-overlay/releases/latest';
+  const LOG_HINT = 'Steam: <code>...\\steamapps\\common\\Path of Exile 2\\logs\\Client.txt</code><br>Standalone: <code>C:\\Program Files (x86)\\Grinding Gear Games\\Path of Exile 2\\logs\\Client.txt</code>';
+
+  // First-visit guide. Shown again from Settings → Setup guide.
+  function guide() {
+    const steps = [
+      () => `<h3>Welcome</h3>
+        <p>This tool follows a Path of Exile 2 build level by level: gems and supports for your current phase, gear, a guide, and which attribute to take on Str/Dex/Int nodes.</p>
+        <p>This is the <b>web version</b>: nothing to install, works on a second monitor or a phone. Want it on top of the game instead? Get the <a data-href="${DESKTOP}">Windows overlay</a> (free).</p>`,
+      () => canReadFiles() ? `<h3>1. Your level</h3>
+        <p>The page reads your level from the game's log file. Press the button and pick <b>Client.txt</b>:</p>
+        <p class="small">${LOG_HINT}</p>
+        <button id="ob-log" class="primary">Choose Client.txt</button>
+        <p id="ob-log-st" class="small">${esc(state.logStatus)}</p>
+        <p class="small">Keep this tab open while you play. Next time one click on "Reconnect" is enough.</p>` : `<h3>1. Your level</h3>
+        <p>This browser cannot read the game's log, so set your level by hand (⚙ → Manual level, or below). Chrome and Edge can follow it automatically.</p>
+        <label>Level <input id="ob-lvl" type="number" min="1" max="100" value="${config.manualLevel || 1}"></label>`,
+      () => `<h3>2. Your build</h3>
+        <p>The <b>Cyclone / Charged Slash Duelist</b> build is included and already selected.</p>
+        <p>To follow another <b>Path of Exile 2</b> build from Mobalytics:</p>
+        <ol class="small"><li>Drag this button to your bookmarks bar: <a class="bm" href="${bookmarklet()}" onclick="return false">PoE2 build → overlay</a> (Ctrl+Shift+B shows the bar).</li>
+        <li>Open the build page on mobalytics.gg and click the bookmark.</li>
+        <li>Come back here: <b>Builds</b> → paste → Import → Save.</li></ol>`,
+      () => `<h3>3. Your attributes</h3>
+        <p>Last step: in the yellow card enter your Strength, Dexterity and Intelligence from the character sheet (<b>C</b> in game).</p>
+        <p>After that, press <b>+5</b> every time you allocate an attribute node. The big word at the top tells you which one to pick next.</p>`,
+    ];
+    let i = 0;
+    const box = document.createElement('div');
+    box.id = 'onboard';
+    document.body.appendChild(box);
+    const show = () => {
+      box.innerHTML = `<div class="ob-card">${steps[i]()}
+        <div class="ob-nav"><span class="small">${i + 1} / ${steps.length}</span>
+        <span><button id="ob-skip">Skip</button> ${i ? '<button id="ob-back">Back</button>' : ''} <button id="ob-next" class="ob-main">${i === steps.length - 1 ? 'Done' : 'Next'}</button></span></div></div>`;
+      const q = (id) => box.querySelector('#' + id);
+      const close = () => { localStorage.setItem('poe2overlay.onboarded', '1'); box.remove(); };
+      q('ob-skip').onclick = close;
+      if (q('ob-back')) q('ob-back').onclick = () => { i--; show(); };
+      q('ob-next').onclick = () => {
+        if (q('ob-lvl')) window.overlay.setConfig({ manualLevel: Math.min(100, Math.max(1, parseInt(q('ob-lvl').value, 10) || 1)) });
+        if (i === steps.length - 1) close(); else { i++; show(); }
+      };
+      if (q('ob-log')) q('ob-log').onclick = async () => { await pickLog(); q('ob-log-st').textContent = state.logStatus + (state.level ? ` · level ${state.level}${state.name ? ' (' + state.name + ')' : ''}` : ''); };
+      box.querySelectorAll('a[data-href]').forEach(a => a.onclick = (e) => { e.preventDefault(); window.overlay.openExternal(a.dataset.href); });
+    };
+    show();
+  }
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  async function webInit() {
+    setupImportHelp();
+    const set = document.getElementById('settings');
+    const extra = document.createElement('div');
+    extra.innerHTML = `<div class="row"><button id="web-guide">Setup guide</button><button id="web-desktop">Windows overlay</button></div>`;
+    set.insertBefore(extra, set.lastElementChild);
+    document.getElementById('web-guide').onclick = () => { document.getElementById('settings').classList.add('hidden'); document.body.classList.remove('panel-open'); guide(); };
+    document.getElementById('web-desktop').onclick = () => window.overlay.openExternal(DESKTOP);
+    // Reconnect bar for a log chosen on a previous visit.
+    if (canReadFiles() && await loadHandle()) {
+      const bar = document.createElement('div');
+      bar.id = 'reconnect';
+      bar.innerHTML = '<span>Follow your level again from Client.txt?</span><button>Reconnect</button>';
+      document.getElementById('body').prepend(bar);
+      bar.querySelector('button').onclick = async () => { if (await reconnect() || await pickLog()) bar.remove(); };
+    }
+    if (!localStorage.getItem('poe2overlay.onboarded')) guide();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', webInit); else webInit();
 })();
