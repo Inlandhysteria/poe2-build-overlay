@@ -277,7 +277,7 @@ app.whenReady().then(() => {
   globalShortcut.register('CommandOrControl+Shift+L', () => setClickThrough(!clickThrough));
   // Look for updates shortly after start, then every 6 hours.
   setTimeout(() => updater.check(false), 8000);
-  setInterval(() => updater.check(false), 6 * 3600 * 1000);
+  setInterval(() => updater.check(false), 30 * 60 * 1000);
   globalShortcut.register('CommandOrControl+Shift+K', () => { config.compact = !config.compact; applyCompact(); pushState(); });
   startClipboardWatch();
   startForegroundWatch();
@@ -311,7 +311,7 @@ app.on('will-quit', () => { globalShortcut.unregisterAll(); stopForegroundWatch(
 
 function toggleVisible() {
   if (!win) return;
-  if (win.isVisible()) { userHidden = true; win.hide(); } else { userHidden = false; manualShowUntil = Date.now() + 5000; win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); }
+  if (win.isVisible()) { userHidden = true; win.hide(); } else { userHidden = false; manualShowUntil = Date.now() + 5000; win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); updater.checkSoon(); }
 }
 
 // ---- Hide when the game is not in front (Windows) ----

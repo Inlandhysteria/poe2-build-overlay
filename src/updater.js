@@ -32,11 +32,31 @@ function create({ version, onChange }) {
     return r;
   }
 
+  // "releases/latest" is cached by GitHub's servers for several minutes after a release, so a new
+  // version often showed up late. Ask the API which release is the newest (always fresh), then read
+  // that release's update.json; if the API is unavailable (rate limit), fall back to the old link.
+  async function fetchInfo() {
+    if (!process.env.OVERLAY_UPDATE_BASE) {
+      try {
+        const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { cache: 'no-store', headers: { 'User-Agent': 'poe2-build-overlay', Accept: 'application/vnd.github+json' } });
+        if (r.ok) {
+          const tag = (await r.json()).tag_name;
+          if (/^v[\d.]+$/.test(tag || '')) return await (await fetchOk(`${BASE}/download/${tag}/update.json`)).json();
+        }
+      } catch { /* fall back below */ }
+    }
+    return await (await fetchOk(`${BASE}/latest/download/update.json?t=${Date.now()}`)).json();
+  }
+  let lastCheck = 0;
+  // Automatic checks: at most once every 10 minutes (used when the window is shown again).
+  function checkSoon() { if (Date.now() - lastCheck > 10 * 60 * 1000) check(false); }
+
   async function check(manual) {
+    lastCheck = Date.now();
     if (st.status === 'downloading' || st.status === 'ready') return st;
     set({ status: 'checking', error: '' });
     try {
-      info = await (await fetchOk(`${BASE}/latest/download/update.json`)).json();
+      info = await fetchInfo();
       if (!info || !info.version || !info.asar || !/^[a-f0-9]{64}$/.test(info.sha256 || '')) throw new Error('bad update.json');
       if (b.cmp(info.version, version) <= 0) return set({ status: 'none', latest: info.version }), st;
       const needMajor = parseInt(info.minElectron || '0', 10);
@@ -85,7 +105,7 @@ function create({ version, onChange }) {
     } catch { /* no update installed */ }
   }
 
-  return { state: () => ({ ...st }), check, install, restart, markGood };
+  return { checkSoon, state: () => ({ ...st }), check, install, restart, markGood };
 }
 
 module.exports = { create, RELEASES_PAGE };

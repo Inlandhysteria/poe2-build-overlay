@@ -1,1 +1,1 @@
-- Builds panel: Mobalytics import comes first; the Path of Building import is now marked as an alternative, not needed for Mobalytics builds.
+- Updates show up sooner: the overlay asks GitHub directly which release is the newest (the old link could lag several minutes behind), checks every 30 minutes instead of every 6 hours, and also when you show the overlay again with Ctrl+Shift+O or the tray icon.

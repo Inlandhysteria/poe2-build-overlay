@@ -8,7 +8,7 @@ An overlay for Path of Exile 2 that follows a build level by level: gems and sup
 3. `Client.txt` is found by itself: from the running game, every Steam library, or standalone/Epic installs on any drive (start the game and it connects within ~20 s). Otherwise ⚙ → Browse → `...\steamapps\common\Path of Exile 2\logs\Client.txt`.
 
 ## Updates
-The overlay checks this repository's releases at start and every 6 hours. When a new version is out, a green ⬆ button and a banner appear: **Install & restart** downloads only the overlay's code (a few hundred KB), checks its SHA-256 and restarts. Settings → Updates shows the installed version and has **Check for updates**.
+The overlay checks this repository's releases at start, every 30 minutes and when you show the overlay again. When a new version is out, a green ⬆ button and a banner appear: **Install & restart** downloads only the overlay's code (a few hundred KB), checks its SHA-256 and restarts. Settings → Updates shows the installed version and has **Check for updates**.
 
 - Code updates are stored in `%APPDATA%\PoE2 Build Overlay\updates`. If an update fails to start three times, the overlay goes back to the version bundled with the program.
 - When a release needs a newer Electron runtime, the overlay asks you to download the full zip from the releases page instead. Unzip it over the old folder; settings and imported builds are kept.
