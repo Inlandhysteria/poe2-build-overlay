@@ -268,7 +268,7 @@ function analyse(phases, data, L, mainWeapon, raw) {
   const last = phases[phases.length - 1];
   if (!last) return out;
   const weaponsOf = (g) => (g && g.weapon ? g.weapon.split(',').map(x => x.trim()) : []);
-  const name = (n) => { const g = L.findGem(data, n); return g ? (Object.keys(data.gems).find(k => data.gems[k] === g) || n) : n; };
+  const name = (n) => { const g = L.findGem(data, n); return g ? g.name : n; };
 
   // Weapons each weapon set has to hold, from the skills bound to it.
   const bySet = {};

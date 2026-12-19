@@ -1,3 +1,4 @@
-- Each build now remembers its own character, attributes, manual level and martial weapon reduction. Switching build in the Builds panel restores them.
-- When a character linked to another build levels up, the overlay switches to that build by itself.
-- The Builds panel shows which character each build follows.
+- Faster and smoother: only the parts of the window that changed are redrawn, so the Guide and Gems tabs keep their scroll position on level-up.
+- The overlay opens immediately even with a very large Client.txt (the log is read in the background).
+- New "Report a problem" button in Settings: it copies version, log status and recent errors, ready to paste in a message.
+- Gem names in the generated guide and the AI prompt now use the official spelling.

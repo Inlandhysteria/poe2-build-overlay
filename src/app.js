@@ -4,6 +4,8 @@ let BUILD, DATA, BUILDS = [], S = { state: {}, config: {} };
 let activeTab = 'gems';
 let pendingImport = null;
 const $ = (id) => document.getElementById(id);
+// Replace an element's content only when it changed: keeps scroll position, focus and text selection.
+const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Escaped text with **bold** and clickable https links.
 const rich = (t) => esc(t)
@@ -44,14 +46,14 @@ function render() {
   $('next-pick').className = 'pick ' + rec.pick;
   $('next-reason').textContent = rec.reason + (rec.nodesNeeded ? ` · attribute nodes you need: ${rec.nodesNeeded}` : '');
   $('th-soon').textContent = `Lv ${rec.soon.level}`;
-  $('attr-table').querySelector('tbody').innerHTML = rec.rows.map(r => `
+  setHTML($('attr-table').querySelector('tbody'), rec.rows.map(r => `
     <tr>
       <td class="a ${r.attr}">${r.attr.toUpperCase()}</td>
       <td><input data-attr="${r.attr}" type="number" value="${r.have}"></td>
       <td class="${r.deficitNow ? 'bad' : 'ok'}" title="${esc(r.nowSource)}">${r.now}</td>
       <td class="${r.deficitSoon ? 'bad' : 'ok'}" title="${esc(r.soonSource)}">${r.soon}</td>
       <td><button data-add="${r.attr}" title="I allocated a +5 node">+5</button></td>
-    </tr>`).join('');
+    </tr>`).join(''));
 
   renderGems(rec);
   renderGear(rec);
@@ -76,7 +78,7 @@ function renderGems(rec) {
       s.supports.map(sp => `<span class="sup ${L.gemColor(DATA, sp)}">${esc(sp)}</span>`).join('') + '</div></div>';
   }
   html += `<div class="small">Red Str, green Dex, blue Int, gold = lineage (no attribute). Each coloured support uses 5 points of its attribute.</div>`;
-  $('tab-gems').innerHTML = html;
+  setHTML($('tab-gems'), html);
 }
 
 function renderGear(rec) {
@@ -90,7 +92,7 @@ function renderGear(rec) {
   if (BUILD.vendorRegex) html += `<div class="kv"><b>Vendor search:</b> <code>${esc(BUILD.vendorRegex)}</code> <button class="copy" data-copy="${esc(BUILD.vendorRegex)}">Copy</button>
     <div class="small">Paste it in the search box at the bottom of a vendor's window (or the stash): items worth buying for this build light up.</div></div>`;
   if (!html) html = '<div class="small">No gear notes for this build.</div>';
-  $('tab-gear').innerHTML = html;
+  setHTML($('tab-gear'), html);
 }
 
 function renderGuide() {
@@ -103,13 +105,13 @@ function renderGuide() {
   }
   html += (BUILD.guide || []).map(x => sec(x, false)).join('');
   if (BUILD.links && BUILD.links.length) html += '<h4>Links</h4><ul>' + BUILD.links.map(([l, u]) => `<li>${link(l, u)}</li>`).join('') + '</ul>';
-  $('guide-content').innerHTML = html || '<div class="small">No guide for this build.</div>';
+  setHTML($('guide-content'), html || '<div class="small">No guide for this build.</div>');
   $('ai-remove').classList.toggle('hidden', !BUILD.aiGuide);
 }
 
 // Request for the user's own AI: everything the tool knows about the build, plus how to research it.
 function aiPrompt() {
-  const name = (n) => { const g = L.findGem(DATA, n); return g ? (Object.keys(DATA.gems).find(k => DATA.gems[k] === g) || n) : n; };
+  const name = (n) => { const g = L.findGem(DATA, n); return g ? g.name : n; };
   const lines = [];
   lines.push(`You are an expert Path of Exile 2 player and guide writer. Write an in-depth, practical guide for the build below, for patch ${DATA.gameVersion || 'current'} of Path of Exile 2 (not Path of Exile 1).`);
   lines.push('', '# Build');
@@ -163,7 +165,7 @@ function renderNotes(phase) {
   let html = `<h3>${esc(phase.label)}</h3><ul>` + (phase.notes || []).map(n => `<li>${rich(n)}</li>`).join('') + '</ul>';
   if (BUILD.campaignRewards) html += '<h4>Campaign rewards</h4><ul>' + BUILD.campaignRewards.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('') + '</ul>';
   html += `<div class="small">Passive tree: follow it on the build page (variant ${esc(phase.label)}): ${link(BUILD.source, BUILD.source)}</div>`;
-  $('tab-notes').innerHTML = html;
+  setHTML($('tab-notes'), html);
 }
 
 function renderTable() {
@@ -174,8 +176,8 @@ function renderTable() {
     const r = L.requirementsAt(BUILD, DATA, l, opts());
     return `<tr${l === lvl ? ' style="background:rgba(217,164,65,.18)"' : ''}><td>${l}</td><td style="color:var(--str)">${r.req.str.value}</td><td style="color:var(--dex)">${r.req.dex.value}</td><td style="color:var(--int)">${r.req.int.value}</td><td class="small" style="text-align:left">${esc(r.phase.label)}</td></tr>`;
   });
-  $('tab-table').innerHTML = `<div class="small">Minimum attributes per level: the highest of support capacity, main gems${S.config.includeUtility ? ', utility gems' : ''}${S.config.weapon ? ', weapon' : ''}${S.config.body ? ', body armour' : ''}.</div>` +
-    `<table><thead><tr><th>Lv</th><th>Str</th><th>Dex</th><th>Int</th><th>Phase</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  setHTML($('tab-table'), `<div class="small">Minimum attributes per level: the highest of support capacity, main gems${S.config.includeUtility ? ', utility gems' : ''}${S.config.weapon ? ', weapon' : ''}${S.config.body ? ', body armour' : ''}.</div>` +
+    `<table><thead><tr><th>Lv</th><th>Str</th><th>Dex</th><th>Int</th><th>Phase</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
 }
 
 function renderSettings() {
@@ -199,12 +201,12 @@ function charOf(id) {
   return id === c.activeBuild ? c.character : (c.profiles && c.profiles[id] && c.profiles[id].character) || '';
 }
 function renderBuilds() {
-  $('build-list').innerHTML = BUILDS.map(b => `
+  setHTML($('build-list'), BUILDS.map(b => `
     <div class="buildrow">
       <div class="bn"><div>${esc(b.name)}</div><div class="small">${b.bundled ? 'bundled' : 'imported ' + esc(b.imported || '')} · ${link('page', b.source)}${charOf(b.id) ? ' · character: <b>' + esc(charOf(b.id)) + '</b>' : ''}</div></div>
       ${b.id === BUILD.id ? '<span class="tag core">ACTIVE</span>' : `<button data-use="${esc(b.id)}">Use</button>`}
       ${b.bundled ? '' : `<button data-del="${esc(b.id)}" title="Delete">🗑</button>`}
-    </div>`).join('');
+    </div>`).join(''));
 }
 function renderPreview() {
   const box = $('imp-preview');
@@ -331,6 +333,11 @@ function bind() {
   $('btn-update').onclick = () => { if (S.config.compact) window.overlay.setConfig({ compact: false }); if (UPD.status === 'available' || UPD.status === 'ready') installUpdate(); else showPanel('settings'); };
   $('update-bar').addEventListener('click', e => { if (e.target.dataset.upd) installUpdate(); });
   $('upd-check').onclick = () => window.overlay.checkUpdate();
+  $('set-report').onclick = async () => {
+    const text = (await window.overlay.report()) + `\nView: ${activeTab} · level ${currentLevel()} · ${navigator.userAgent}`;
+    try { await navigator.clipboard.writeText(text); $('report-status').textContent = 'Details copied: paste them in your message with a short description of the problem.'; }
+    catch { $('report-status').textContent = 'Could not copy.'; }
+  };
   $('ai-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(aiPrompt()); $('ai-status').textContent = 'Prompt copied: paste it in your AI.'; }
     catch { $('ai-paste').value = aiPrompt(); $('ai-paste').select(); $('ai-status').textContent = 'Copy the selected text (Ctrl+C), then clear this box.'; }
@@ -406,6 +413,8 @@ function bind() {
   });
 }
 
+window.addEventListener('error', (e) => window.overlay.reportError && window.overlay.reportError(`${e.message} @ ${e.filename}:${e.lineno}`));
+window.addEventListener('unhandledrejection', (e) => window.overlay.reportError && window.overlay.reportError(String(e.reason && (e.reason.stack || e.reason))));
 (async function init() {
   bind();
   window.overlay.onState(s => { S = s; render(); });

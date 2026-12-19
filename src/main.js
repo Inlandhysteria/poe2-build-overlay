@@ -35,6 +35,13 @@ const firstInstance = app.requestSingleInstanceLock();
 if (!firstInstance) app.quit();
 app.on('second-instance', () => { if (win) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); } });
 
+const recentErrors = [];
+function noteError(where, e) {
+  recentErrors.push(`${new Date().toISOString().slice(11, 19)} ${where}: ${(e && (e.stack || e.message)) || e}`.slice(0, 600));
+  if (recentErrors.length > 15) recentErrors.shift();
+}
+process.on('uncaughtException', (e) => { noteError('main', e); console.error(e); });
+
 let config = loadConfig();
 let win = null;
 let clickThrough = false;
@@ -53,7 +60,9 @@ function saveConfig() {
 }
 
 // ---- Build library: bundled builds + builds imported by the user ----
+let buildsCache = null;
 function readBuilds() {
+  if (buildsCache) return buildsCache;
   const out = {};
   const load = (dir, bundled) => {
     let files = [];
@@ -65,6 +74,7 @@ function readBuilds() {
   };
   load(path.join(ROOT, 'builds'), true);
   load(USER_BUILDS(), false);
+  buildsCache = out;
   return out;
 }
 function activeBuild(builds) {
@@ -124,24 +134,29 @@ function processText(text, live) {
   watcher.partial = lines.pop();
   for (const line of lines) { const ev = Logic.parseLine(line); if (ev) handleEvent(ev, live); }
 }
-function startWatcher() {
+let watchToken = 0;
+async function startWatcher() {
   stopWatcher();
+  const token = ++watchToken;
   const p = findLogPath();
   state.logPath = p;
   if (!p) { state.logStatus = 'Client.txt not found: set it in Settings'; pushState(); return; }
-  watcher.path = p;
+  state.logStatus = 'reading…'; pushState();
   try {
-    const size = fs.statSync(p).size;
-    const start = Math.max(0, size - 8 * 1024 * 1024); // only the tail: the log can be huge
-    const fd = fs.openSync(p, 'r');
+    // Only the tail (the log can be several GB), read without blocking the window.
+    const size = (await fs.promises.stat(p)).size;
+    const start = Math.max(0, size - 8 * 1024 * 1024);
+    const fh = await fs.promises.open(p, 'r');
     const buf = Buffer.alloc(size - start);
-    fs.readSync(fd, buf, 0, buf.length, start);
-    fs.closeSync(fd);
+    try { await fh.read(buf, 0, buf.length, start); } finally { await fh.close(); }
+    if (token !== watchToken) return; // restarted meanwhile
+    watcher.path = p;
     processText(buf.toString('utf8'), false);
     watcher.partial = '';
     watcher.offset = size;
     state.logStatus = 'connected';
-  } catch (e) { state.logStatus = 'log read error: ' + e.message; }
+  } catch (e) { if (token !== watchToken) return; state.logStatus = 'log read error: ' + e.message; noteError('log', e); }
+  watcher.path = p;
   watcher.timer = setInterval(pollLog, 750);
   pushState();
 }
@@ -293,6 +308,7 @@ ipcMain.handle('save-build', (_e, build) => {
   const clean = { ...build, id };
   delete clean.bundled; delete clean.file;
   fs.writeFileSync(path.join(USER_BUILDS(), id + '.json'), JSON.stringify(clean, null, 1));
+  buildsCache = null;
   useBuild(id); pushState();
   return id;
 });
@@ -300,6 +316,7 @@ ipcMain.handle('delete-build', (_e, id) => {
   const b = readBuilds()[id];
   if (!b || b.bundled) return false;
   fs.unlinkSync(b.file);
+  buildsCache = null;
   if (config.activeBuild === id) useBuild(DEFAULTS.activeBuild);
   if (config.profiles && config.profiles[id]) { delete config.profiles[id]; saveConfig(); }
   pushState();
@@ -349,6 +366,19 @@ ipcMain.handle('import-build', async (_e, url) => {
 ipcMain.handle('update-check', () => updater.check(true));
 ipcMain.handle('update-install', () => updater.install());
 ipcMain.on('update-restart', () => updater.restart());
+ipcMain.on('renderer-error', (_e, msg) => noteError('window', msg));
+ipcMain.handle('report', () => {
+  const b = activeBuild(readBuilds()) || {};
+  const redact = (x) => String(x || '').replace(/(Users[\\/])[^\\/]+/gi, '$1<user>');
+  return [
+    `PoE2 Build Overlay ${VERSION} (bundled ${(global.overlayBoot || {}).bundledVersion || '?'}), Electron ${process.versions.electron}, ${process.platform} ${require('os').release()}`,
+    `Log: ${state.logStatus} · ${redact(state.logPath)} · level ${state.level || '-'} · area ${state.areaLevel || '-'}`,
+    `Build: ${b.name || '-'} (${b.id || '-'}, ${b.bundled ? 'bundled' : 'imported'}) · ${Object.keys(readBuilds()).length} builds`,
+    `Settings: maxGem ${config.maxGemLevel}, look-ahead ${config.lookahead}, weapon ${config.weapon}, body ${config.body}, utility ${config.includeUtility}, reduction ${config.weaponReduction}%, compact ${config.compact}`,
+    `Update: ${JSON.stringify(updater.state())}`,
+    'Recent errors:', ...(recentErrors.length ? recentErrors : ['none']),
+  ].join('\n');
+});
 ipcMain.on('show-file', (_e, p) => { if (p) shell.showItemInFolder(p); });
 
 // Development only: OVERLAY_SNAPSHOT=<dir> saves screenshots of the window, then quits.

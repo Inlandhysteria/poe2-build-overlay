@@ -16,6 +16,7 @@
   const push = () => emit('state', { state, config, clickThrough: false });
   const save = () => localStorage.setItem(CFG, JSON.stringify(config));
   let gamedata = null, bundled = null;
+  const errors = [];
 
   async function useBuild(id) {
     if (id === config.activeBuild) return;
@@ -164,6 +165,9 @@
       if (restart && handle) startLog(handle); else push();
     },
     browseLog: async () => { await pickLog(); return null; },
+    report: async () => [`PoE2 Build Overlay web, ${location.href}`, `Log: ${state.logStatus} · ${state.logPath || '-'} · level ${state.level || '-'}`,
+      `Build: ${config.activeBuild} · imported ${Object.keys(load(UB, {})).length}`, 'Recent errors:', ...(errors.length ? errors : ['none'])].join('\n'),
+    reportError: (m) => { errors.push(new Date().toISOString().slice(11, 19) + ' ' + String(m).slice(0, 500)); if (errors.length > 15) errors.shift(); },
     clickThrough: () => {}, hoverBar: () => {}, showFile: () => {}, hide: () => {}, quit: () => {},
     openExternal: (url) => { try { const u = new URL(url); if (/^https?:$/.test(u.protocol)) window.open(u.toString(), '_blank', 'noopener'); } catch { /* ignore */ } },
     importBuild: importText,
