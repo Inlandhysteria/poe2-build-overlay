@@ -34,7 +34,7 @@ https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the b
 
 ## Import from Path of Building
 
-Builds panel → **Import from Path of Building**: paste a PoB code or a link from pobb.in, poe.ninja, pob.codes or maxroll. Each passive tree of the PoB file becomes a phase; the Notes tab then shows its keystones, ascendancy and notables, with **NEW** on the ones taken in that phase.
+An **alternative** to Mobalytics, not needed for Mobalytics builds: use it for builds shared as Path of Building codes or links. Builds panel → **Or: import from Path of Building**: paste a PoB code or a link from pobb.in, poe.ninja, pob.codes or maxroll. Each passive tree of the PoB file becomes a phase; the Notes tab then shows its keystones, ascendancy and notables, with **NEW** on the ones taken in that phase.
 
 ### How to use Path of Building
 

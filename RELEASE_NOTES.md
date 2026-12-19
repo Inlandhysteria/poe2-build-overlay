@@ -1,4 +1,1 @@
-- **Import from Path of Building**: in Builds paste a PoB code or a pobb.in / poe.ninja / pob.codes / maxroll link. Gems, weapon sets, gear and the author's notes are imported.
-- Each passive tree in the PoB file becomes a phase (name the trees with levels, for example "Level 1-30"). Skill sets with the same names are paired with them.
-- **Passive tree** in the Notes tab for PoB builds: points, keystones, ascendancy and notables with their stats. Nodes marked NEW are the ones taken in this phase, so you know what to go for next.
-- A short "How to use Path of Building" guide is in the Builds panel and on the project page.
+- Builds panel: Mobalytics import comes first; the Path of Building import is now marked as an alternative, not needed for Mobalytics builds.

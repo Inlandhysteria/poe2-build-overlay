@@ -93,8 +93,13 @@
       <div id="build-list"></div>
       <div class="row"><button id="share-import">Import a build file</button><input id="share-file" type="file" accept=".json,application/json" class="hidden"><span id="share-status" class="small"></span></div>
       <div class="small">Share a build with a friend: press <b>Share</b> next to it to save a file (AI guide included), send it, and they open it with <b>Import a build file</b>.</div>
-      <h3 style="margin-top:10px">Import from Path of Building</h3>
-      <div class="small">Paste a PoB code or a pobb.in / poe.ninja / pob.codes / maxroll link. Each passive tree in PoB becomes a phase: name the trees with levels (for example "Level 1-30", "Level 30+").</div>
+      <h3 style="margin-top:10px">Import from Mobalytics</h3>
+      <div id="web-import-help" class="small web-only"></div>
+      <div class="small desktop-only">Paste the link of a PoE 2 build page. A window with the page opens and closes by itself when done (accept the cookie banner if it shows up).</div>
+      <div class="row"><input id="imp-url" type="text" placeholder="https://mobalytics.gg/poe-2/builds/..."><button id="imp-go">Import</button></div>
+      <div id="imp-status" class="small"></div>
+      <h3 style="margin-top:10px">Or: import from Path of Building</h3>
+      <div class="small"><b>Alternative to Mobalytics, not needed for Mobalytics builds.</b> Use it for builds shared as PoB (from guides, poe.ninja, friends). Paste a PoB code or a pobb.in / poe.ninja / pob.codes / maxroll link. Each passive tree in PoB becomes a phase: name the trees with levels (for example "Level 1-30", "Level 30+").</div>
       <div class="row"><input id="pob-in" type="text" placeholder="PoB code or link"><button id="pob-go">Import</button></div>
       <div id="pob-status" class="small"></div>
       <details class="small"><summary>How to use Path of Building</summary>
@@ -106,11 +111,6 @@
           <li>Tip: in PoB keep one tree per stage of the build (top of the Tree tab), named with the level where it starts. Skill sets with the same names are paired with them.</li>
         </ol>
       </details>
-      <h3 style="margin-top:10px">Import from Mobalytics</h3>
-      <div id="web-import-help" class="small web-only"></div>
-      <div class="small desktop-only">Paste the link of a PoE 2 build page. A window with the page opens and closes by itself when done (accept the cookie banner if it shows up).</div>
-      <div class="row"><input id="imp-url" type="text" placeholder="https://mobalytics.gg/poe-2/builds/..."><button id="imp-go">Import</button></div>
-      <div id="imp-status" class="small"></div>
       <div id="imp-preview"></div>
       <div class="row" style="margin-top:8px"><button id="builds-close">Close</button></div>
     </section>
