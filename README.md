@@ -32,6 +32,16 @@ https://inlandhysteria.github.io/poe2-build-overlay/ runs the same tool in the b
 - **Tabs**: Gems, Gear, Guide (weapon sets, stances, rotation), Notes, Attributes table. Links open in your browser.
 - **Builds**: pick the build in use with **Use**. Each build remembers its own character (⚙ → Character to follow) and attributes, and the overlay switches build by itself when one of those characters levels up. Import any Mobalytics PoE 2 build page. A window with the page opens and closes by itself; check the phases' starting levels, weapon and armour type, then save. If an import fails, the overlay writes `import-debug.txt` you can send for a fix.
 
+## Item check
+
+In the game hover an item and press **Ctrl+C**. The desktop overlay notices the copied item and opens the **Item** tab; on the web version paste it (Ctrl+V). It shows:
+
+- whether you can wear it now (level and attributes, after taking off what you wear in that slot; the Master at Arms weapon reduction is applied);
+- which stats the build asks for are on the item, and which are missing (from the build's gear notes);
+- a comparison with what you wear: copy your equipped item the same way and press **I wear this**. Worn items are saved per build; for rings the weaker one is compared.
+
+The overlay only reads the clipboard. It never presses keys or reads the game's memory. You can turn it off in Settings.
+
 ## In-depth guides with your own AI
 Imported builds get a guide computed from the page and the game data (weapon sets, Spirit, support capacity, phase changes, sources). For a deeper guide that cross-checks web sources, open **Guide → Copy AI prompt**, paste it into any AI chat you use (ChatGPT, Claude, Gemini… with web search on), then paste the answer back and press **Save guide**. It is stored with the build; nothing is sent anywhere by the tool and no API key is needed.
 

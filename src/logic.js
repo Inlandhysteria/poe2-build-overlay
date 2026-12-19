@@ -176,12 +176,12 @@
   }
 
   // Per-build profile: each build remembers its own character, attributes and manual settings.
-  const PROFILE_KEYS = ['character', 'attrs', 'attrsConfirmed', 'manualLevel', 'weaponReduction'];
+  const PROFILE_KEYS = ['character', 'attrs', 'attrsConfirmed', 'manualLevel', 'weaponReduction', 'worn'];
   function switchProfile(config, toId, baseAttrs) {
     if (!toId || toId === config.activeBuild) return config;
     const profiles = { ...(config.profiles || {}) };
     if (config.activeBuild) profiles[config.activeBuild] = Object.fromEntries(PROFILE_KEYS.map(k => [k, config[k]]));
-    const p = profiles[toId] || { character: '', attrs: { ...(baseAttrs || { str: 11, dex: 11, int: 7 }) }, attrsConfirmed: false, manualLevel: null, weaponReduction: 0 };
+    const p = profiles[toId] || { character: '', attrs: { ...(baseAttrs || { str: 11, dex: 11, int: 7 }) }, attrsConfirmed: false, manualLevel: null, weaponReduction: 0, worn: {} };
     return { ...config, ...p, profiles, activeBuild: toId };
   }
   // Build whose profile follows this character (other than the active one), if any.

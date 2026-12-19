@@ -1,4 +1,4 @@
-- Faster and smoother: only the parts of the window that changed are redrawn, so the Guide and Gems tabs keep their scroll position on level-up.
-- The overlay opens immediately even with a very large Client.txt (the log is read in the background).
-- New "Report a problem" button in Settings: it copies version, log status and recent errors, ready to paste in a message.
-- Gem names in the generated guide and the AI prompt now use the official spelling.
+- New **Item** tab: hover an item in the game and press Ctrl+C. The overlay tells you if you can wear it now (level and attributes), which stats the build wants are on it and which are missing.
+- Compare with what you wear: copy your equipped item and press "I wear this". Worn items are remembered for each build; for rings the weaker one is compared.
+- On the web version paste the item with Ctrl+V.
+- The clipboard is only read, never changed. Turn it off in Settings ("Item check").

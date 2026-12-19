@@ -3,6 +3,8 @@ const L = window.Logic;
 let BUILD, DATA, BUILDS = [], S = { state: {}, config: {} };
 let activeTab = 'gems';
 let pendingImport = null;
+let ITEM = null; // last item copied or pasted (parsed)
+const I = window.Items;
 const $ = (id) => document.getElementById(id);
 // Replace an element's content only when it changed: keeps scroll position, focus and text selection.
 const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
@@ -60,7 +62,62 @@ function render() {
   renderGuide();
   renderNotes(phase);
   renderTable();
+  renderItem(rec);
   renderSettings();
+}
+
+const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString('en-US');
+function wornKeys(slot) { return slot === 'ring' ? ['ring1', 'ring2'] : [slot]; }
+function wornItems(slot) {
+  const w = S.config.worn || {};
+  return wornKeys(slot).map(k => w[k] ? I.parseItem(w[k]) : null).filter(Boolean);
+}
+
+function renderItem(rec) {
+  let html = '';
+  if (ITEM) {
+    const it = ITEM;
+    const r = I.checkItem(it, { build: BUILD, phase: rec.now.phase, level: currentLevel(), attrs: S.config.attrs, weaponReduction: S.config.weaponReduction, worn: wornItems(it.slot) });
+    const V = { yes: ['ok', 'Good for the build'], meh: ['warn', 'Wearable, few stats the build wants'], no: ['bad', 'Not for you now'] }[r.verdict];
+    html += `<div class="item-head"><div><b>${esc(it.name)}</b>${it.base && it.base !== it.name ? ` <span class="small">${esc(it.base)}</span>` : ''}
+      <div class="small">${esc(it.itemClass)} · ${esc(it.rarity)}${it.itemLevel ? ' · item level ' + it.itemLevel : ''}${it.corrupted ? ' · corrupted' : ''}</div></div>
+      <span class="verdict ${V[0]}">${V[1]}</span></div>`;
+    if (r.problems.length) html += '<ul class="problems">' + r.problems.map(p => `<li class="bad">${esc(p)}</li>`).join('') + '</ul>';
+    if (r.ok.length) html += `<div class="small ok">${r.ok.map(esc).join(' ')}</div>`;
+    if (r.useful.length) html += '<h4>Stats the build wants</h4><ul>' + r.useful.map(u => `<li><b>${esc(u.label)}:</b> ${u.mods.map(esc).join(' · ')}</li>`).join('') + '</ul>';
+    if (r.missing.length) html += `<div class="kv"><b>Not on this item:</b> ${r.missing.map(esc).join(', ')}</div>`;
+    if (!r.useful.length && !r.missing.length) html += '<div class="small">The build has no gear notes for this kind of item.</div>';
+    if (r.diffs.length) {
+      const cmp = r.compareWith;
+      html += cmp && cmp.text === it.text ? '<h4>This is the item you wear in this slot</h4>' : cmp ? `<h4>Compared with what you wear: ${esc(cmp.name)}</h4>` : `<h4>Item stats</h4><div class="small">Copy the item you wear in this slot and press <b>I wear this</b> to compare.</div>`;
+      html += `<table class="cmp"><thead><tr><th></th><th>This</th>${cmp ? '<th>Worn</th><th>Change</th>' : ''}</tr></thead><tbody>` + r.diffs.map(d => `<tr><td>${esc(d.label)}</td><td>${fmt(d.new)}</td>${cmp ? `<td>${fmt(d.worn)}</td><td class="${d.delta > 0 ? 'ok' : d.delta < 0 ? 'bad' : ''}">${d.delta > 0 ? '+' : ''}${fmt(d.delta)}</td>` : ''}</tr>`).join('') + '</tbody></table>';
+    }
+    if (it.slot !== 'other' && it.slot !== 'flask' && it.slot !== 'charm' && it.slot !== 'jewel') {
+      html += '<div class="row">' + (it.slot === 'ring'
+        ? '<button data-wear="ring1">I wear this (left ring)</button><button data-wear="ring2">I wear this (right ring)</button>'
+        : `<button data-wear="${it.slot}">I wear this (${esc(I.SLOT_LABEL[it.slot])})</button>`) + '<button data-clear-item="1">Clear</button></div>';
+    } else html += '<div class="row"><button data-clear-item="1">Clear</button></div>';
+  }
+  setHTML($('item-result'), html);
+  const w = S.config.worn || {};
+  const keys = Object.keys(w).filter(k => w[k]);
+  setHTML($('item-worn'), keys.length ? '<h4>Worn items saved for this build</h4><ul>' + keys.map(k => { const x = I.parseItem(w[k]); return `<li><b>${esc(I.SLOT_LABEL[k] || k)}:</b> ${esc(x ? x.name : '?')} <button class="link" data-show-worn="${k}">show</button> <button class="link" data-unwear="${k}">remove</button></li>`; }).join('') + '</ul>' : '');
+}
+
+function showItem(text) {
+  const it = I.parseItem(text);
+  if (!it) return false;
+  ITEM = it;
+  $('tabs').querySelector('[data-tab="item"]').click();
+  render();
+  return true;
+}
+function setWorn(key, text) {
+  const worn = { ...(S.config.worn || {}) };
+  if (text) worn[key] = text; else delete worn[key];
+  S.config.worn = worn;
+  window.overlay.setConfig({ worn });
+  render();
 }
 
 function renderGems(rec) {
@@ -191,6 +248,7 @@ function renderSettings() {
   set('set-wred', c.weaponReduction || 0);
   set('set-opacity', c.opacity);
   $('set-weapon').checked = !!c.weapon; $('set-body').checked = !!c.body; $('set-util').checked = !!c.includeUtility;
+  $('set-itemcheck').checked = c.itemCheck !== false;
   $('log-status').textContent = `Log: ${st.logStatus || '-'}${st.logPath ? ' (' + st.logPath + ')' : ''}`;
 }
 
@@ -325,6 +383,20 @@ function bind() {
     document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('hidden', x.id !== 'tab-' + activeTab));
   });
+  $('tab-item').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.wear && ITEM) setWorn(b.dataset.wear, ITEM.text);
+    else if (b.dataset.unwear) setWorn(b.dataset.unwear, null);
+    else if (b.dataset.showWorn) showItem((S.config.worn || {})[b.dataset.showWorn]);
+    else if (b.dataset.clearItem) { ITEM = null; render(); }
+  });
+  $('item-paste').addEventListener('input', e => { if (showItem(e.target.value)) e.target.value = ''; });
+  document.addEventListener('paste', e => {
+    if (e.target.closest && e.target.closest('textarea, input')) return;
+    const t = (e.clipboardData || window.clipboardData).getData('text');
+    if (t && /^\s*Item Class:/i.test(t)) { e.preventDefault(); showItem(t); }
+  });
+  $('set-itemcheck').onchange = e => window.overlay.setConfig({ itemCheck: e.target.checked });
   $('attr-table').addEventListener('change', e => { const a = e.target.dataset.attr; if (a) setAttrs({ [a]: Math.max(0, parseInt(e.target.value, 10) || 0) }); });
   $('attr-table').addEventListener('click', e => { const a = e.target.dataset.add; if (a) setAttrs({ [a]: (S.config.attrs[a] || 0) + 5 }); });
   for (const a of L.ATTRS) $('su-' + a).oninput = e => { e.target.dataset.touched = '1'; };
@@ -419,6 +491,7 @@ window.addEventListener('unhandledrejection', (e) => window.overlay.reportError 
   bind();
   window.overlay.onState(s => { S = s; render(); });
   window.overlay.onUpdate(u => { UPD = u; renderUpdate(); });
+  if (window.overlay.onItem) window.overlay.onItem(t => { if (BUILD) showItem(t); });
   window.overlay.onLevelUp(ev => { if (BUILD) showToast(ev); });
   if (window.overlay.onBuildSwitched) window.overlay.onBuildSwitched(async (ev) => {
     await reloadData();

@@ -47,3 +47,23 @@ if (require.main === module) { require('./importer.test.js'); console.log('OK');
   assert.strictEqual(L.switchProfile(c, 'a'), c);
 }
 console.log('profiles OK');
+
+// Item check
+{
+  const I = require('../src/items.js');
+  const build = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'builds', 'cyclone-duelist.json'), 'utf8'));
+  const sword = 'Item Class: Two Hand Swords\nRarity: Rare\nDoom Edge\nCorroded Blade\n--------\nPhysical Damage: 40-75 (augmented)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.25\n--------\nRequires: Level 33, 52 (unmet) Str, 52 Dex\n--------\nItem Level: 40\n--------\nAdds 10 to 20 Physical Damage\n+1 to Level of all Melee Skills\n+12 to Strength';
+  const it = I.parseItem(sword);
+  assert.deepStrictEqual(it.req, { level: 33, str: 52, dex: 52, int: 0 });
+  assert.strictEqual(it.slot, 'weapon'); assert.strictEqual(it.mods.length, 3);
+  const st = I.itemStats(it); assert.strictEqual(st.pdps, 71.9); assert.strictEqual(st.str, 12);
+  const r = I.checkItem(it, { build, phase: build.phases[1], level: 30, attrs: { str: 45, dex: 30, int: 20 }, weaponReduction: 20, worn: [] });
+  assert.strictEqual(r.verdict, 'no'); assert.ok(r.problems.some(p => /level 33/.test(p))); assert.ok(r.problems.some(p => /42 DEX/.test(p)));
+  assert.ok(r.useful.some(u => u.label === 'Physical damage'));
+  const ring = (life) => `Item Class: Rings\nRarity: Rare\nX\nIron Ring\n--------\nRequires: Level 20\n--------\nItem Level: 30\n--------\n+${life} to maximum Life\n+20% to Fire and Cold Resistances`;
+  const rr = I.checkItem(I.parseItem(ring(40)), { build, phase: build.phases[1], level: 30, attrs: { str: 45, dex: 30, int: 20 }, worn: [I.parseItem(ring(70)), I.parseItem(ring(30))] });
+  assert.strictEqual(rr.diffs.find(d => d.key === 'life').delta, 10);
+  assert.strictEqual(rr.diffs.find(d => d.key === 'cold').new, 20);
+  assert.strictEqual(I.parseItem('hello'), null);
+}
+console.log('items OK');

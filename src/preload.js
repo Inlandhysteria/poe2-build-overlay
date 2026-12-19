@@ -21,5 +21,6 @@ contextBridge.exposeInMainWorld('overlay', {
   quit: () => ipcRenderer.send('quit'),
   onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
   onBuildSwitched: (cb) => ipcRenderer.on('build-switched', (_e, s) => cb(s)),
+  onItem: (cb) => ipcRenderer.on('item', (_e, t) => cb(t)),
   onLevelUp: (cb) => ipcRenderer.on('levelup', (_e, s) => cb(s)),
 });

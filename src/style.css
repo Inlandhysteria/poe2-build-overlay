@@ -102,3 +102,12 @@ a.bm { display: inline-block; padding: 1px 8px; border: 1px solid var(--gold); b
 #ai-box { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 #ai-box textarea { width: 100%; box-sizing: border-box; margin: 6px 0; background: #14110e; color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; resize: vertical; }
 .ai-tag { font-size: 10px; color: var(--int); border: 1px solid var(--int); border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: middle; }
+/* Item check */
+.item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+.verdict { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid; }
+.verdict.ok { color: #9fd89f; border-color: #4f7a4f; } .verdict.warn { color: var(--gold); border-color: #7a6233; } .verdict.bad { color: #ff8a7a; border-color: #7a3f38; }
+ul.problems { margin: 4px 0; padding-left: 16px; } li.bad { color: #ff8a7a; }
+div.ok { color: #9fd89f; }
+table.cmp { width: 100%; margin: 4px 0; } table.cmp td:first-child { text-align: left; color: var(--muted); }
+#item-box { margin-top: 6px; } #item-paste { width: 100%; box-sizing: border-box; margin-top: 4px; background: #15120f; color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+button.link { background: none; border: none; color: var(--gold); padding: 0 2px; text-decoration: underline; }

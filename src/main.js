@@ -1,5 +1,5 @@
 // Main process: always-on-top overlay window, Client.txt reader, build library and Mobalytics importer.
-const { app, BrowserWindow, globalShortcut, ipcMain, dialog, screen, shell, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, dialog, screen, shell, Tray, Menu, nativeImage, clipboard } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const Logic = require('./logic');
@@ -245,7 +245,32 @@ app.whenReady().then(() => {
   setTimeout(() => updater.check(false), 8000);
   setInterval(() => updater.check(false), 6 * 3600 * 1000);
   globalShortcut.register('CommandOrControl+Shift+K', () => { config.compact = !config.compact; applyCompact(); pushState(); });
+  startClipboardWatch();
 });
+
+// Item check: when the game copies an item (Ctrl+C over it), the text lands in the clipboard.
+// The overlay only reads it; it never presses keys for you.
+let lastClip = '';
+// Electron 45: clipboard.readText() returns a Promise.
+const readClip = async () => { try { return String((await clipboard.readText()) || ''); } catch { return null; } };
+async function startClipboardWatch() {
+  lastClip = (await readClip()) || '';
+  let busy = false;
+  setInterval(async () => {
+    if (busy || config.itemCheck === false || !win) return;
+    busy = true;
+    try {
+      const t = await readClip();
+      if (t === null || t === lastClip) return;
+      lastClip = t;
+      if (!/^Item Class:/i.test(t.trimStart())) return;
+      if (config.compact) { config.compact = false; applyCompact(); }
+      if (!win.isVisible()) win.showInactive();
+      send('item', t);
+      pushState();
+    } finally { busy = false; }
+  }, 400);
+}
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
 

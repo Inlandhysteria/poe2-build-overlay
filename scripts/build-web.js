@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'dist-web');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'data'), { recursive: true });
-for (const f of ['style.css', 'logic.js', 'app.js', 'importer.js']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(OUT, f));
+for (const f of ['style.css', 'logic.js', 'items.js', 'app.js', 'importer.js']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(OUT, f));
 fs.copyFileSync(path.join(ROOT, 'web', 'shim.js'), path.join(OUT, 'shim.js'));
 fs.copyFileSync(path.join(ROOT, 'data', 'gamedata.json'), path.join(OUT, 'data', 'gamedata.json'));
 fs.cpSync(path.join(ROOT, 'builds'), path.join(OUT, 'builds'), { recursive: true });
