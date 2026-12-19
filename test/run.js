@@ -126,3 +126,15 @@ console.log('session OK');
   assert.ok(Array.isArray(warnings));
   console.log('pob OK');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// Advanced copy and full comparison
+{
+  const I = require('../src/items.js');
+  const a = I.parseItem('Item Class: Rings\nRarity: Rare\nX\nPearl Ring\n--------\nItem Level: 38\n--------\n{ Suffix Modifier "of Zeal" (Tier: 2) }\n8(7-10)% increased Cast Speed\n+4(3-5)% to all Elemental Resistances');
+  assert.deepStrictEqual(a.mods.map(m => m.text), ['8% increased Cast Speed', '+4% to all Elemental Resistances']);
+  const b = I.parseItem('Item Class: Rings\nRarity: Magic\nY Ring\n--------\nItem Level: 20\n--------\nAdds 3 to 6 Fire Damage to Attacks');
+  const r = I.checkItem(a, { level: 40, attrs: {}, worn: [b] });
+  assert.strictEqual(r.diffs.find(d => /Cast Speed/.test(d.label)).delta, 8);
+  assert.strictEqual(r.diffs.find(d => /Fire Damage/.test(d.label)).worn, 4.5);
+}
+console.log('items2 OK');

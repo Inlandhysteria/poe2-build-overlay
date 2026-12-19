@@ -125,3 +125,4 @@ button.link { background: none; border: none; color: var(--gold); padding: 0 2px
 body.compact .zone { display: none; }
 /* Passive tree highlights */
 ul.nodes { margin: 2px 0 6px; padding-left: 16px; } ul.nodes li { margin: 2px 0; } ul.nodes li.new b { color: var(--gold); }
+ul.mods { margin: 2px 0 6px; padding-left: 16px; } ul.mods li.useful { color: #9fd89f; }

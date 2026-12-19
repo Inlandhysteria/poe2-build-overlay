@@ -93,6 +93,8 @@ function renderItem(rec) {
     if (r.problems.length) html += '<ul class="problems">' + r.problems.map(p => `<li class="bad">${esc(p)}</li>`).join('') + '</ul>';
     if (r.ok.length) html += `<div class="small ok">${r.ok.map(esc).join(' ')}</div>`;
     if (r.useful.length) html += '<h4>Stats the build wants</h4><ul>' + r.useful.map(u => `<li><b>${esc(u.label)}:</b> ${u.mods.map(esc).join(' · ')}</li>`).join('') + '</ul>';
+    const usefulSet = new Set(r.useful.flatMap(u => u.mods));
+    if (it.mods.length) html += '<h4>All modifiers</h4><ul class="mods">' + it.mods.map(m => `<li class="${usefulSet.has(m.text) ? 'useful' : ''}">${esc(m.text)}${m.kind !== 'explicit' ? ` <span class="small">(${esc(m.kind)})</span>` : ''}</li>`).join('') + '</ul>';
     if (r.missing.length) html += `<div class="kv"><b>Not on this item:</b> ${r.missing.map(esc).join(', ')}</div>`;
     if (!r.useful.length && !r.missing.length) html += '<div class="small">The build has no gear notes for this kind of item.</div>';
     if (r.diffs.length) {

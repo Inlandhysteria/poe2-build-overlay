@@ -19,7 +19,8 @@
   }
 
   const num = (s) => parseFloat(String(s).replace(/[^0-9.\-]/g, '')) || 0;
-  const clean = (s) => s.replace(/\s*\((augmented|unmet|implicit|rune|enchant|crafted|fractured|desecrated|corrupted)\)\s*/gi, ' ').trim();
+  // Ctrl+Alt+C (advanced copy) adds the roll range after each number: "+4(3-5)%". Keep the value only.
+  const clean = (s) => s.replace(/(\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g, '$1').replace(/\s*\((augmented|unmet|implicit|rune|enchant|crafted|fractured|desecrated|corrupted)\)\s*/gi, ' ').trim();
 
   function parseItem(text) {
     const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.trim());
@@ -60,6 +61,7 @@
           continue;
         }
         if (/^(Sockets|Stack Size|Note|Place into|Right click|Can be|Unidentified)/i.test(l) || /^".*"$/.test(l)) continue;
+        if (/^\{.*\}$/.test(l) || /^\(.*\)$/.test(l)) continue; // advanced copy: modifier headers and reminder text
         const tag = (l.match(/\((implicit|rune|enchant|crafted|fractured|desecrated)\)/i) || [])[1];
         item.mods.push({ text: clean(l), kind: tag ? tag.toLowerCase() : 'explicit', sec: si });
         kind = 'mods';
@@ -117,6 +119,14 @@
       else if ((m = text.match(/to (Strength|Dexterity|Intelligence)(?: and (Strength|Dexterity|Intelligence))?$/i))) { add(m[1].slice(0, 3).toLowerCase(), v); if (m[2]) add(m[2].slice(0, 3).toLowerCase(), v); }
       else if (/increased Movement Speed/i.test(text)) add('move', v);
       else if (/to Level of all .*Skills?$/i.test(text)) add('skills', v);
+      else if (n) {
+        // Every other modifier: compared line by line with the same modifier on the worn item.
+        const nums = (text.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+        const t = text.replace(/[+-]?\d+(?:\.\d+)?/g, '#');
+        const val = /# to #/.test(t) && nums.length >= 2 ? (nums[0] + nums[1]) / 2 : v;
+        s.other = s.other || {};
+        s.other[t] = (s.other[t] || 0) + val;
+      }
     }
     return s;
   }
@@ -210,12 +220,20 @@
         const a = mine[k] || 0, b = theirs[k] || 0;
         if (a || b) out.diffs.push({ key: k, label, new: a, worn: b, delta: Math.round((a - b) * 100) / 100 });
       }
+      const mo = mine.other || {}, to = theirs.other || {};
+      for (const t of [...new Set([...Object.keys(mo), ...Object.keys(to)])]) {
+        const a = mo[t] || 0, b = to[t] || 0;
+        out.diffs.push({ key: 'mod:' + t, label: otherLabel(t), new: a, worn: b, delta: Math.round((a - b) * 100) / 100 });
+      }
     } else {
       for (const [k, label] of STATS) if (mine[k]) out.diffs.push({ key: k, label, new: mine[k], worn: null, delta: null });
+      for (const [t, v] of Object.entries(mine.other || {})) out.diffs.push({ key: 'mod:' + t, label: otherLabel(t), new: v, worn: null, delta: null });
     }
     out.verdict = out.problems.length ? 'no' : (out.missing.length > out.useful.length ? 'meh' : 'yes');
     return out;
   }
+
+  const otherLabel = (t) => /# to #/.test(t) ? t.replace('# to #', '#') + ' (average)' : t;
 
   // Rough value used only to pick the weaker of two worn rings.
   function score(s) {

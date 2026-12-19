@@ -1,1 +1,3 @@
-- Gems tab: after pressing Hide on the phase changes list, a "Show the gem changes" link brings it back (also once everything is ticked). Your ticks are kept.
+- Item tab: new **All modifiers** list with every stat of the item (the ones the build wants in green).
+- The comparison with the worn item now covers every modifier, not only life, resistances and attributes (cast speed, damage, regeneration...).
+- Works with the advanced copy too (Ctrl+Alt+C): roll ranges like "+4(3-5)%" and the modifier headers are cleaned up.
