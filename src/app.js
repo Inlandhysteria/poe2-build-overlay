@@ -312,11 +312,54 @@ function charOf(id) {
   const c = S.config || {};
   return id === c.activeBuild ? c.character : (c.profiles && c.profiles[id] && c.profiles[id].character) || '';
 }
+// Build sharing: a JSON file with the whole build (AI guide included).
+const SHARE_FORMAT = 'poe2-build-overlay';
+async function shareBuild(id) {
+  const b = await window.overlay.getBuild(id);
+  if (!b) return;
+  const clean = { ...b }; delete clean.bundled; delete clean.file;
+  const text = JSON.stringify({ format: SHARE_FORMAT, version: 1, build: clean }, null, 1);
+  const name = (b.name || b.id).replace(/[^a-z0-9 _-]/gi, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.poe2build.json';
+  if (window.overlay.saveFile) {
+    const where = await window.overlay.saveFile(name, text);
+    if (!where) return;
+    $('share-status').textContent = `Saved ${where}: send it to your friend.`;
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $('share-status').textContent = 'File saved: send it to your friend.';
+}
+function readShared(text) {
+  let x;
+  try { x = JSON.parse(text); } catch { return { error: 'This is not a build file.' }; }
+  const b = x && x.format === SHARE_FORMAT ? x.build : x;
+  const okPhase = (p) => p && typeof p.label === 'string' && Number.isFinite(p.from) && Array.isArray(p.skills) && p.skills.every(s => s && typeof s.gem === 'string' && Array.isArray(s.supports));
+  if (!b || typeof b.name !== 'string' || !Array.isArray(b.phases) || !b.phases.length || !b.phases.every(okPhase)) return { error: 'This file does not contain a valid build.' };
+  return { build: b };
+}
+async function importShared(file) {
+  const r = readShared(await file.text());
+  if (r.error) { $('share-status').textContent = r.error; return; }
+  const b = { ...r.build, imported: new Date().toISOString().slice(0, 10) };
+  const existing = BUILDS.find(x => x.id === b.id);
+  if (existing && !confirm(`You already have "${existing.name}". Replace it with the one in the file?`)) return;
+  if (existing && existing.bundled) b.id = b.id + '-shared';
+  await window.overlay.saveBuild(b);
+  await reloadData();
+  renderBuilds();
+  $('share-status').textContent = `Imported "${b.name}" and made it the active build.`;
+}
+
 function renderBuilds() {
   setHTML($('build-list'), BUILDS.map(b => `
     <div class="buildrow">
       <div class="bn"><div>${esc(b.name)}</div><div class="small">${b.bundled ? 'bundled' : 'imported ' + esc(b.imported || '')} · ${link('page', b.source)}${charOf(b.id) ? ' · character: <b>' + esc(charOf(b.id)) + '</b>' : ''}</div></div>
       ${b.id === BUILD.id ? '<span class="tag core">ACTIVE</span>' : `<button data-use="${esc(b.id)}">Use</button>`}
+      <button data-share="${esc(b.id)}" title="Save a file to send to a friend">Share</button>
       ${b.bundled ? '' : `<button data-del="${esc(b.id)}" title="Delete">🗑</button>`}
     </div>`).join(''));
 }
@@ -441,6 +484,9 @@ function bind() {
   setInterval(() => { if (BUILD) render(); }, 60000);
   $('tab-gems').addEventListener('change', e => { const id = e.target.dataset.pcheck; if (id) setPhaseCheck(id, e.target.checked); });
   $('tab-gems').addEventListener('click', e => { if (e.target.dataset.phide) setPhaseCheck(null); });
+  $('build-list').addEventListener('click', e => { const id = e.target.dataset.share; if (id) shareBuild(id); });
+  $('share-import').onclick = () => $('share-file').click();
+  $('share-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importShared(f); };
   $('tab-item').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.wear && ITEM) setWorn(b.dataset.wear, ITEM.text);

@@ -178,6 +178,7 @@
     resetSession: () => { state.session = window.Logic.newSession(Date.now(), state.level); push(); },
     clickThrough: () => {}, hoverBar: () => {}, showFile: () => {}, hide: () => {}, quit: () => {},
     openExternal: (url) => { try { const u = new URL(url); if (/^https?:$/.test(u.protocol)) window.open(u.toString(), '_blank', 'noopener'); } catch { /* ignore */ } },
+    getBuild: async (id) => (await allBuilds())[id] || null,
     importBuild: importText,
     saveBuild: async (build) => {
       const id = String(build.id || 'build').replace(/[^a-z0-9-]/gi, '-').slice(0, 80);

@@ -5,7 +5,7 @@ An overlay for Path of Exile 2 that follows a build level by level: gems and sup
 ## Install (Windows)
 1. Download `PoE2-Build-Overlay-win32-x64.zip` from [Releases](https://github.com/Inlandhysteria/poe2-build-overlay/releases/latest), unzip it anywhere and start `PoE2 Build Overlay.exe` (SmartScreen: "More info" → "Run anyway", the exe isn't signed).
 2. Run the game in **Windowed Fullscreen** (borderless). The overlay stays on top.
-3. `Client.txt` is found automatically in Steam libraries; otherwise ⚙ → Browse → `...\steamapps\common\Path of Exile 2\logs\Client.txt`.
+3. `Client.txt` is found by itself: from the running game, every Steam library, or standalone/Epic installs on any drive (start the game and it connects within ~20 s). Otherwise ⚙ → Browse → `...\steamapps\common\Path of Exile 2\logs\Client.txt`.
 
 ## Updates
 The overlay checks this repository's releases at start and every 6 hours. When a new version is out, a green ⬆ button and a banner appear: **Install & restart** downloads only the overlay's code (a few hundred KB), checks its SHA-256 and restarts. Settings → Updates shows the installed version and has **Check for updates**.
@@ -39,6 +39,10 @@ A few levels before the build changes phase (see Look-ahead in Settings, minimum
 ## Zone warning and session stats
 
 From Client.txt the overlay knows the level of the zone you enter. If it is outside the range where the game gives full experience (3 + your level / 16 levels), a line warns you. The Notes tab shows this session: time, levels gained, levels per hour, deaths and time per act.
+
+## Sharing builds
+
+Builds panel → **Share** saves a `.poe2build.json` file with the whole build, AI guide included. Your friend opens it with **Import a build file** (desktop or web).
 
 ## Item check
 

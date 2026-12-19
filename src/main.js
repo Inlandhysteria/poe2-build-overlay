@@ -83,26 +83,48 @@ function activeBuild(builds) {
 }
 
 // ---- Finding Client.txt (Steam, extra Steam libraries, standalone client) ----
-function candidateLogPaths() {
+// ---- Finding Client.txt by itself ----
+// Looks in: the folder of the running game, Steam libraries (Steam path from the registry too),
+// standalone installs on every drive. The path found is saved, so the next start is instant.
+const { execFile } = require('child_process');
+const run = (cmd, args) => new Promise((res) => execFile(cmd, args, { windowsHide: true, timeout: 5000 }, (err, out) => res(err ? '' : String(out))));
+async function steamRoots() {
+  const roots = new Set(['C:\\Program Files (x86)\\Steam', 'C:\\Program Files\\Steam']);
+  const reg = await run('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath']);
+  const m = /SteamPath\s+REG_SZ\s+(.+)/i.exec(reg);
+  if (m) roots.add(path.normalize(m[1].trim()));
+  return [...roots];
+}
+async function runningGameDirs() {
+  // Path of the running game's .exe (process list only, the game itself is never touched).
+  const out = await run('powershell', ['-NoProfile', '-Command', "Get-Process | Where-Object { $_.ProcessName -like 'PathOfExile*' } | ForEach-Object { $_.Path }"]);
+  return out.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(p => path.dirname(p));
+}
+async function candidateLogPaths() {
+  if (process.platform !== 'win32') return [];
   const out = [];
-  const steamRoots = ['C:\\Program Files (x86)\\Steam', 'C:\\Program Files\\Steam'];
-  const libs = new Set(steamRoots);
-  for (const root of steamRoots) {
+  for (const dir of await runningGameDirs()) out.push(path.join(dir, 'logs', 'Client.txt'));
+  const libs = new Set(await steamRoots());
+  for (const root of [...libs]) {
     try {
       const vdf = fs.readFileSync(path.join(root, 'steamapps', 'libraryfolders.vdf'), 'utf8');
       for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) libs.add(m[1].replace(/\\\\/g, '\\'));
     } catch { /* no library file */ }
   }
   for (const lib of libs) out.push(path.join(lib, 'steamapps', 'common', 'Path of Exile 2', 'logs', 'Client.txt'));
-  for (const d of ['C', 'D', 'E', 'F']) {
-    out.push(`${d}:\\SteamLibrary\\steamapps\\common\\Path of Exile 2\\logs\\Client.txt`);
-    out.push(`${d}:\\Program Files (x86)\\Grinding Gear Games\\Path of Exile 2\\logs\\Client.txt`);
+  for (const d of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+    if (!fs.existsSync(d + ':\\')) continue;
+    for (const rel of ['SteamLibrary\\steamapps\\common\\Path of Exile 2', 'Steam\\steamapps\\common\\Path of Exile 2', 'Program Files (x86)\\Steam\\steamapps\\common\\Path of Exile 2',
+      'Program Files (x86)\\Grinding Gear Games\\Path of Exile 2', 'Program Files\\Grinding Gear Games\\Path of Exile 2', 'Grinding Gear Games\\Path of Exile 2',
+      'Games\\Path of Exile 2', 'Epic Games\\PathOfExile2', 'Program Files\\Epic Games\\PathOfExile2', 'Path of Exile 2']) out.push(`${d}:\\${rel}\\logs\\Client.txt`);
   }
   return out;
 }
-function findLogPath() {
+async function findLogPath() {
   if (config.logPath && fs.existsSync(config.logPath)) return config.logPath;
-  return candidateLogPaths().find(p => { try { return fs.existsSync(p); } catch { return false; } }) || null;
+  const found = (await candidateLogPaths()).find(p => { try { return fs.existsSync(p); } catch { return false; } }) || null;
+  if (found && found !== config.logPath) { config.logPath = found; saveConfig(); }
+  return found;
 }
 
 // ---- Incremental log reading ----
@@ -143,9 +165,16 @@ let watchToken = 0;
 async function startWatcher() {
   stopWatcher();
   const token = ++watchToken;
-  const p = findLogPath();
+  const p = await findLogPath();
+  if (token !== watchToken) return;
   state.logPath = p;
-  if (!p) { state.logStatus = 'Client.txt not found: set it in Settings'; pushState(); return; }
+  if (!p) {
+    state.logStatus = 'Client.txt not found yet: start the game and it is found by itself, or set it in Settings';
+    pushState();
+    // Try again: once the game runs, its folder is found from the process list.
+    setTimeout(() => { if (token === watchToken && !state.logPath) startWatcher(); }, 20000);
+    return;
+  }
   state.logStatus = 'reading…'; pushState();
   try {
     // Only the tail (the log can be several GB), read without blocking the window.
@@ -331,6 +360,13 @@ ipcMain.on('hide', () => win && win.hide());
 ipcMain.on('quit', () => app.quit());
 
 // ---- Builds ----
+ipcMain.handle('save-file', async (_e, name, text) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), String(name).replace(/[\\/:*?"<>|]/g, '')), filters: [{ name: 'Build file', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return null;
+  await fs.promises.writeFile(r.filePath, String(text));
+  return r.filePath;
+});
+ipcMain.handle('get-build', (_e, id) => readBuilds()[id] || null);
 ipcMain.handle('select-build', (_e, id) => { useBuild(id); pushState(); return true; });
 ipcMain.handle('save-build', (_e, build) => {
   fs.mkdirSync(USER_BUILDS(), { recursive: true });

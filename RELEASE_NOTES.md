@@ -1,3 +1,2 @@
-- Zone warning: when the zone is too far above or below your level (where the game starts giving less experience) a red or gold line tells you.
-- Session stats in the Notes tab: play time, levels gained and levels per hour, deaths, zones and time spent in each act. "reset" starts a new count.
-- Deaths are counted from the "has been slain" lines of Client.txt.
+- Share builds: in Builds press **Share** to save a file with the whole build (AI guide included). A friend opens it with **Import a build file**, on the desktop app or the web version.
+- Client.txt is found by itself on first start in more places: the folder of the running game, every Steam library (Steam path read from Windows), standalone and Epic installs on any drive. If the game is not running yet, the overlay keeps looking and connects as soon as you start it.
