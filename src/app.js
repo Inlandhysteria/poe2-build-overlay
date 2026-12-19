@@ -133,13 +133,17 @@ function phaseBox(lvl) {
   const phases = BUILD.phases, cur = L.phaseFor(BUILD, lvl), i = phases.indexOf(cur);
   const checks = S.config.phaseChecks || {};
   const mine = checks[cur.id];
-  if (i > 0 && mine !== 'hidden') {
+  const hidden = mine === 'hidden' || !!checks[cur.id + ':hidden'];
+  if (i > 0) {
     const steps = L.phaseChanges(phases[i - 1], cur);
     const done = new Set(Array.isArray(mine) ? mine : []);
-    if (steps.length && steps.some(st => !done.has(st.id))) {
+    const open = steps.some(st => !done.has(st.id));
+    if (steps.length && !hidden && (open || checks[cur.id + ':shown'])) {
       html += `<div class="phasebox"><b>New phase: ${esc(cur.label)}.</b> Changes from ${esc(phases[i - 1].label)}, tick them as you go:<ul class="checks">` +
         steps.map(st => `<li><label><input type="checkbox" data-pcheck="${esc(st.id)}"${done.has(st.id) ? ' checked' : ''}> <span class="${st.kind}">${esc(st.text)}</span></label></li>`).join('') +
         `</ul><button class="link" data-phide="1">Hide</button></div>`;
+    } else if (steps.length) {
+      html += `<div class="small"><button class="link" data-pshow="1">Show the gem changes for ${esc(cur.label)}${open ? '' : ' (all done)'}</button></div>`;
     }
   }
   const nxt = L.nextPhase(BUILD, lvl);
@@ -153,7 +157,9 @@ function phaseBox(lvl) {
 function setPhaseCheck(id, on) {
   const cur = L.phaseFor(BUILD, currentLevel()).id;
   const checks = { ...(S.config.phaseChecks || {}) };
-  if (id === null) checks[cur] = 'hidden';
+  if (checks[cur] === 'hidden') { checks[cur] = []; checks[cur + ':hidden'] = true; } // older format
+  if (id === null) { checks[cur + ':hidden'] = true; delete checks[cur + ':shown']; }
+  else if (id === 'show') { delete checks[cur + ':hidden']; checks[cur + ':shown'] = true; }
   else {
     const set = new Set(Array.isArray(checks[cur]) ? checks[cur] : []);
     if (on) set.add(id); else set.delete(id);
@@ -502,7 +508,7 @@ function bind() {
   $('tab-notes').addEventListener('click', e => { if (e.target.dataset.resetSession && window.overlay.resetSession) window.overlay.resetSession(); });
   setInterval(() => { if (BUILD) render(); }, 60000);
   $('tab-gems').addEventListener('change', e => { const id = e.target.dataset.pcheck; if (id) setPhaseCheck(id, e.target.checked); });
-  $('tab-gems').addEventListener('click', e => { if (e.target.dataset.phide) setPhaseCheck(null); });
+  $('tab-gems').addEventListener('click', e => { if (e.target.dataset.phide) setPhaseCheck(null); else if (e.target.dataset.pshow) setPhaseCheck('show'); });
   $('build-list').addEventListener('click', e => { const id = e.target.dataset.share; if (id) shareBuild(id); });
   $('share-import').onclick = () => $('share-file').click();
   $('share-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importShared(f); };
