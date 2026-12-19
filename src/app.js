@@ -87,7 +87,8 @@ function renderGear(rec) {
   for (const [k, v] of BUILD.gear || []) html += `<div class="kv"><b>${esc(k)}:</b> ${rich(v)}</div>`;
   const notes = r.phase.gearNotes || [];
   if (notes.length) html += `<h4>From the build page (${esc(r.phase.label)})</h4><ul>` + notes.map(n => `<li>${rich(n)}</li>`).join('') + '</ul>';
-  if (BUILD.vendorRegex) html += `<div class="kv"><b>Vendor regex:</b> <code>${esc(BUILD.vendorRegex)}</code></div>`;
+  if (BUILD.vendorRegex) html += `<div class="kv"><b>Vendor search:</b> <code>${esc(BUILD.vendorRegex)}</code> <button class="copy" data-copy="${esc(BUILD.vendorRegex)}">Copy</button>
+    <div class="small">Paste it in the search box at the bottom of a vendor's window (or the stash): items worth buying for this build light up.</div></div>`;
   if (!html) html = '<div class="small">No gear notes for this build.</div>';
   $('tab-gear').innerHTML = html;
 }
@@ -244,6 +245,8 @@ function syncPanel() {
 function bind() {
   // Links open in the browser.
   document.addEventListener('click', e => {
+    const c = e.target.closest('button[data-copy]');
+    if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1500); }).catch(() => {}); return; }
     const a = e.target.closest('a[data-href]');
     if (a) { e.preventDefault(); window.overlay.openExternal(a.dataset.href); }
   });
