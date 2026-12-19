@@ -96,8 +96,21 @@ function findLogPath() {
 
 // ---- Incremental log reading ----
 let watcher = { path: null, offset: 0, timer: null, partial: '' };
+function baseAttrsOf(id) {
+  const b = readBuilds()[id];
+  const c = b && gamedata.classes[b.class];
+  return c ? { str: c.str, dex: c.dex, int: c.int } : null;
+}
+function useBuild(id) {
+  if (id === config.activeBuild || !readBuilds()[id]) return;
+  config = Logic.switchProfile(config, id, baseAttrsOf(id));
+  saveConfig();
+}
 function handleEvent(ev, live) {
   if (ev.type === 'level') {
+    // A character linked to another build levelled up: switch to that build.
+    const other = live && Logic.buildForCharacter(config, ev.name);
+    if (other && readBuilds()[other]) { useBuild(other); send('build-switched', { id: other, name: ev.name }); }
     if (config.character && ev.name !== config.character) return;
     const prev = state.name === ev.name ? state.level : null;
     state.level = ev.level; state.name = ev.name; state.cls = ev.cls;
@@ -273,21 +286,23 @@ ipcMain.on('hide', () => win && win.hide());
 ipcMain.on('quit', () => app.quit());
 
 // ---- Builds ----
-ipcMain.handle('select-build', (_e, id) => { config.activeBuild = id; saveConfig(); return true; });
+ipcMain.handle('select-build', (_e, id) => { useBuild(id); pushState(); return true; });
 ipcMain.handle('save-build', (_e, build) => {
   fs.mkdirSync(USER_BUILDS(), { recursive: true });
   const id = String(build.id || 'build').replace(/[^a-z0-9-]/gi, '-').slice(0, 80);
   const clean = { ...build, id };
   delete clean.bundled; delete clean.file;
   fs.writeFileSync(path.join(USER_BUILDS(), id + '.json'), JSON.stringify(clean, null, 1));
-  config.activeBuild = id; saveConfig();
+  useBuild(id); pushState();
   return id;
 });
 ipcMain.handle('delete-build', (_e, id) => {
   const b = readBuilds()[id];
   if (!b || b.bundled) return false;
   fs.unlinkSync(b.file);
-  if (config.activeBuild === id) { config.activeBuild = DEFAULTS.activeBuild; saveConfig(); }
+  if (config.activeBuild === id) useBuild(DEFAULTS.activeBuild);
+  if (config.profiles && config.profiles[id]) { delete config.profiles[id]; saveConfig(); }
+  pushState();
   return true;
 });
 

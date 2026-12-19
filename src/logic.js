@@ -175,6 +175,22 @@
     return items;
   }
 
-  const api = { ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase };
+  // Per-build profile: each build remembers its own character, attributes and manual settings.
+  const PROFILE_KEYS = ['character', 'attrs', 'attrsConfirmed', 'manualLevel', 'weaponReduction'];
+  function switchProfile(config, toId, baseAttrs) {
+    if (!toId || toId === config.activeBuild) return config;
+    const profiles = { ...(config.profiles || {}) };
+    if (config.activeBuild) profiles[config.activeBuild] = Object.fromEntries(PROFILE_KEYS.map(k => [k, config[k]]));
+    const p = profiles[toId] || { character: '', attrs: { ...(baseAttrs || { str: 11, dex: 11, int: 7 }) }, attrsConfirmed: false, manualLevel: null, weaponReduction: 0 };
+    return { ...config, ...p, profiles, activeBuild: toId };
+  }
+  // Build whose profile follows this character (other than the active one), if any.
+  function buildForCharacter(config, name) {
+    if (!name || config.character === name) return null;
+    const hit = Object.entries(config.profiles || {}).find(([id, p]) => id !== config.activeBuild && p.character === name);
+    return hit ? hit[0] : null;
+  }
+
+  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

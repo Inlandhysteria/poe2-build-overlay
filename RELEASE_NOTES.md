@@ -1,3 +1,3 @@
-- In-depth guides with your own AI: Guide → Copy AI prompt, paste it in ChatGPT/Claude/Gemini, paste the answer back and Save guide. Stored with the build.
-- Imported builds get extra guide sections computed from game data: what each weapon set must hold, Spirit, support capacity by phase, skill changes between phases, sources to cross-check.
-- Fixed weapon requirements for gems with variants (Parry needs a Buckler; Mace Strike and Sword Slash work with one- and two-handed weapons).
+- Each build now remembers its own character, attributes, manual level and martial weapon reduction. Switching build in the Builds panel restores them.
+- When a character linked to another build levels up, the overlay switches to that build by itself.
+- The Builds panel shows which character each build follows.

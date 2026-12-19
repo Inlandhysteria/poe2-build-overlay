@@ -193,10 +193,15 @@ function renderSettings() {
 }
 
 // ---- Builds panel ----
+// Character remembered by a build (the active one uses the current settings).
+function charOf(id) {
+  const c = S.config || {};
+  return id === c.activeBuild ? c.character : (c.profiles && c.profiles[id] && c.profiles[id].character) || '';
+}
 function renderBuilds() {
   $('build-list').innerHTML = BUILDS.map(b => `
     <div class="buildrow">
-      <div class="bn"><div>${esc(b.name)}</div><div class="small">${b.bundled ? 'bundled' : 'imported ' + esc(b.imported || '')} · ${link('page', b.source)}</div></div>
+      <div class="bn"><div>${esc(b.name)}</div><div class="small">${b.bundled ? 'bundled' : 'imported ' + esc(b.imported || '')} · ${link('page', b.source)}${charOf(b.id) ? ' · character: <b>' + esc(charOf(b.id)) + '</b>' : ''}</div></div>
       ${b.id === BUILD.id ? '<span class="tag core">ACTIVE</span>' : `<button data-use="${esc(b.id)}">Use</button>`}
       ${b.bundled ? '' : `<button data-del="${esc(b.id)}" title="Delete">🗑</button>`}
     </div>`).join('');
@@ -406,5 +411,11 @@ function bind() {
   window.overlay.onState(s => { S = s; render(); });
   window.overlay.onUpdate(u => { UPD = u; renderUpdate(); });
   window.overlay.onLevelUp(ev => { if (BUILD) showToast(ev); });
+  if (window.overlay.onBuildSwitched) window.overlay.onBuildSwitched(async (ev) => {
+    await reloadData();
+    const t = $('toast');
+    t.innerHTML = `<b>${esc(ev.name)}</b> levelled up: switched to the build <b>${esc(BUILD.name)}</b>.`;
+    t.classList.remove('hidden');
+  });
   await reloadData();
 })();

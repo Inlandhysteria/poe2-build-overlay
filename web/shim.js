@@ -11,12 +11,20 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   let config = { ...DEFAULTS, ...load(CFG, {}) };
   const state = { level: null, name: null, cls: null, logPath: null, logStatus: canReadFiles() ? 'not connected: press Browse and pick Client.txt' : 'not loaded: press Browse and pick Client.txt (this browser reads it once; Chrome/Edge follow it live)' };
-  const listeners = { state: [], levelup: [] };
+  const listeners = { state: [], levelup: [], switched: [] };
   const emit = (ch, p) => listeners[ch].forEach(f => f(p));
   const push = () => emit('state', { state, config, clickThrough: false });
   const save = () => localStorage.setItem(CFG, JSON.stringify(config));
   let gamedata = null, bundled = null;
 
+  async function useBuild(id) {
+    if (id === config.activeBuild) return;
+    const b = (await allBuilds())[id];
+    if (!b) return;
+    const c = b && gamedata && gamedata.classes[b.class];
+    config = window.Logic.switchProfile(config, id, c ? { str: c.str, dex: c.dex, int: c.int } : null);
+    save(); push();
+  }
   function canReadFiles() { return typeof window.showOpenFilePicker === 'function'; }
 
   async function loadBundled() {
@@ -41,7 +49,9 @@
     for (const line of lines) {
       const ev = window.Logic.parseLine(line);
       if (!ev || ev.type !== 'level') continue;
-      if (config.character && ev.name !== config.character) continue;
+      const other = live && window.Logic.buildForCharacter(config, ev.name);
+      if (other) { useBuild(other).then(() => listeners.switched.forEach(f => f({ id: other, name: ev.name }))); }
+      if (config.character && ev.name !== config.character && !other) continue;
       const prev = state.name === ev.name ? state.level : null;
       state.level = ev.level; state.name = ev.name; state.cls = ev.cls;
       if (live) emit('levelup', { from: prev, to: ev.level, name: ev.name, cls: ev.cls });
@@ -161,19 +171,21 @@
       const id = String(build.id || 'build').replace(/[^a-z0-9-]/gi, '-').slice(0, 80);
       const all = load(UB, {}); const clean = { ...build, id }; delete clean.bundled;
       all[id] = clean; localStorage.setItem(UB, JSON.stringify(all));
-      config.activeBuild = id; save(); return id;
+      await useBuild(id); return id;
     },
-    selectBuild: async (id) => { config.activeBuild = id; save(); return true; },
+    selectBuild: async (id) => { await useBuild(id); return true; },
     deleteBuild: async (id) => {
       const all = load(UB, {}); if (!all[id]) return false;
       delete all[id]; localStorage.setItem(UB, JSON.stringify(all));
-      if (config.activeBuild === id) { config.activeBuild = DEFAULTS.activeBuild; save(); }
+      if (config.activeBuild === id) await useBuild(DEFAULTS.activeBuild);
+      if (config.profiles && config.profiles[id]) { delete config.profiles[id]; save(); }
       return true;
     },
     checkUpdate: async () => ({}), installUpdate: async () => ({}), restartUpdate: () => {},
     onUpdate: () => {},
     onState: (cb) => { listeners.state.push(cb); setTimeout(push, 0); },
     onLevelUp: (cb) => listeners.levelup.push(cb),
+    onBuildSwitched: (cb) => listeners.switched.push(cb),
   };
   const DESKTOP = 'https://github.com/Inlandhysteria/poe2-build-overlay/releases/latest';
   const LOG_HINT = 'Steam: <code>...\\steamapps\\common\\Path of Exile 2\\logs\\Client.txt</code><br>Standalone: <code>C:\\Program Files (x86)\\Grinding Gear Games\\Path of Exile 2\\logs\\Client.txt</code>';

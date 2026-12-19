@@ -32,3 +32,18 @@ for (const lv of [1, 23, 46, 70, 90]) {
 console.log(L.levelUpDiff(build, data, 45, 46));
 module.exports = { build, data };
 if (require.main === module) { require('./importer.test.js'); console.log('OK'); }
+
+// Per-build profiles.
+{
+  let c = { activeBuild: 'a', character: 'Bob', attrs: { str: 60, dex: 40, int: 9 }, attrsConfirmed: true, manualLevel: null, weaponReduction: 20 };
+  c = L.switchProfile(c, 'b', { str: 7, dex: 15, int: 7 });
+  assert.strictEqual(c.character, ''); assert.strictEqual(c.attrs.dex, 15); assert.strictEqual(c.attrsConfirmed, false);
+  c.character = 'Alice';
+  assert.strictEqual(L.buildForCharacter(c, 'Bob'), 'a');
+  assert.strictEqual(L.buildForCharacter(c, 'Alice'), null);
+  c = L.switchProfile(c, 'a');
+  assert.strictEqual(c.character, 'Bob'); assert.strictEqual(c.attrs.str, 60); assert.strictEqual(c.weaponReduction, 20);
+  assert.strictEqual(c.profiles.b.character, 'Alice');
+  assert.strictEqual(L.switchProfile(c, 'a'), c);
+}
+console.log('profiles OK');
