@@ -135,7 +135,22 @@
     } else {
       const s = by('deficitSoon');
       if (s.deficitSoon > 0) { pick = s.attr; reason = `by level ${soon.level} you need ${s.soon} ${s.attr.toUpperCase()} (${s.soonSource})`; }
-      else { pick = pref[0]; reason = 'requirements covered: default for your class'; }
+      else {
+        // Everything covered within the look-ahead: look further (up to 20 levels) for the first need.
+        let far = null;
+        for (let l = Math.min(100, level + look + 1); l <= Math.min(100, level + 20) && !far; l++) {
+          const r = requirementsAt(build, data, l, opts);
+          const short = ATTRS.map(a => ({ a, d: r.req[a].value - (have[a] || 0), src: r.req[a].source, v: r.req[a].value })).filter(x => x.d > 0)
+            .sort((x, y) => (y.d - x.d) || (pref.indexOf(x.a) - pref.indexOf(y.a)))[0];
+          if (short) far = { ...short, level: l };
+        }
+        if (far) { pick = far.a; reason = `covered for now; at level ${far.level} you will need ${far.v} ${far.a.toUpperCase()} (${far.src})`; }
+        else {
+          // Nothing needed for 20 levels: the attribute with the least margin over the look-ahead need.
+          const tight = rows.slice().sort((x, y) => ((x.have - x.soon) - (y.have - y.soon)) || (pref.indexOf(x.attr) - pref.indexOf(y.attr)))[0];
+          pick = tight.attr; reason = `requirements covered; ${tight.attr.toUpperCase()} has the least margin (${tight.have - tight.soon})`;
+        }
+      }
     }
     const nodesNeeded = rows.reduce((t, r) => t + Math.ceil(r.deficitSoon / 5), 0);
     return { pick, reason, rows, now, soon, nodesNeeded };

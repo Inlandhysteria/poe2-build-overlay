@@ -1,3 +1,1 @@
-- Item tab: new **All modifiers** list with every stat of the item (the ones the build wants in green).
-- The comparison with the worn item now covers every modifier, not only life, resistances and attributes (cast speed, damage, regeneration...).
-- Works with the advanced copy too (Ctrl+Alt+C): roll ranges like "+4(3-5)%" and the modifier headers are cleaned up.
+- Next attribute node: when everything is covered for the next levels, the overlay now looks up to 20 levels ahead and suggests the attribute you will need first (with the level), instead of the class default.
