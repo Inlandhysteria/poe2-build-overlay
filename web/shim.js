@@ -10,7 +10,7 @@
   };
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   let config = { ...DEFAULTS, ...load(CFG, {}) };
-  const state = { level: null, name: null, cls: null, logPath: null, logStatus: canReadFiles() ? 'not connected: press Browse and pick Client.txt' : 'this browser cannot read Client.txt: set the level by hand (Chrome or Edge can)' };
+  const state = { level: null, name: null, cls: null, logPath: null, logStatus: canReadFiles() ? 'not connected: press Browse and pick Client.txt' : 'not loaded: press Browse and pick Client.txt (this browser reads it once; Chrome/Edge follow it live)' };
   const listeners = { state: [], levelup: [] };
   const emit = (ch, p) => listeners[ch].forEach(f => f(p));
   const push = () => emit('state', { state, config, clickThrough: false });
@@ -62,8 +62,26 @@
     try { if ((await h.requestPermission({ mode: 'read' })) !== 'granted') return false; await startLog(h); return true; }
     catch { return false; }
   }
+  // Browsers without the File System Access API (Firefox, Safari, phones): read the file once.
+  function readOnce() {
+    return new Promise((resolve) => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.txt,text/plain';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return resolve(false);
+        partial = ''; state.level = null; state.name = null;
+        processText(await f.slice(Math.max(0, f.size - 8 * 1024 * 1024)).text() + '\n', false);
+        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.logPath = f.name;
+        state.logStatus = state.level ? `read once at ${t}: this browser can't follow the file, load it again after levelling (Chrome/Edge follow it live)` : 'no level-up found in this file';
+        push(); resolve(!!state.level);
+      };
+      inp.click();
+    });
+  }
   async function pickLog() {
-    if (!canReadFiles()) { alert('This browser cannot follow Client.txt. Use Chrome or Edge, or set the level by hand.'); return false; }
+    if (!canReadFiles()) return readOnce();
     try {
       const [h] = await window.showOpenFilePicker({ id: 'poe2log', types: [{ description: 'Client.txt', accept: { 'text/plain': ['.txt'] } }] });
       await startLog(h); saveHandle(h); return true;
@@ -172,7 +190,10 @@
         <button id="ob-log" class="primary">Choose Client.txt</button>
         <p id="ob-log-st" class="small">${esc(state.logStatus)}</p>
         <p class="small">Keep this tab open while you play. Next time one click on "Reconnect" is enough.</p>` : `<h3>1. Your level</h3>
-        <p>This browser cannot read the game's log, so set your level by hand (⚙ → Manual level, or below). Chrome and Edge can follow it automatically.</p>
+        <p>This browser can read the game's log only once at a time (Chrome and Edge follow it live). Load <b>Client.txt</b> now and again after levelling, or type your level.</p>
+        <p class="small">${LOG_HINT}</p>
+        <button id="ob-log" class="primary">Load Client.txt</button>
+        <p id="ob-log-st" class="small">${esc(state.logStatus)}</p>
         <label>Level <input id="ob-lvl" type="number" min="1" max="100" value="${config.manualLevel || 1}"></label>`,
       () => `<h3>2. Your build</h3>
         <p>The <b>Cyclone / Charged Slash Duelist</b> build is included and already selected.</p>
@@ -197,7 +218,7 @@
       q('ob-skip').onclick = close;
       if (q('ob-back')) q('ob-back').onclick = () => { i--; show(); };
       q('ob-next').onclick = () => {
-        if (q('ob-lvl')) window.overlay.setConfig({ manualLevel: Math.min(100, Math.max(1, parseInt(q('ob-lvl').value, 10) || 1)) });
+        if (q('ob-lvl') && !state.level) window.overlay.setConfig({ manualLevel: Math.min(100, Math.max(1, parseInt(q('ob-lvl').value, 10) || 1)) });
         if (i === steps.length - 1) close(); else { i++; show(); }
       };
       if (q('ob-log')) q('ob-log').onclick = async () => { await pickLog(); q('ob-log-st').textContent = state.logStatus + (state.level ? ` · level ${state.level}${state.name ? ' (' + state.name + ')' : ''}` : ''); };
