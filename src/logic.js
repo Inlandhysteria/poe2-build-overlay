@@ -138,15 +138,41 @@
   }
   function isLatePhase(phase) { return !!phase && /end ?game|maps?|late/i.test(phase.label || ''); }
   const ROMAN = ['', 'I', 'II', 'III', 'IV'];
-  // Weapon sets 2+ used by the phase's skills, with the weapon each gem needs (from the game data).
-  function weaponSetsOf(phase, data) {
+  // Weapon sets 2+ used by the phase's skills, with the weapon each gem needs (from the game data),
+  // plus the build's own description of each set (main hand / off hand, unique, from which level).
+  const OFFHAND = /buckler|shield|focus|quiver/i;
+  function handsOf(gems) {
+    // Weapon types every gem of the set accepts; pick the first type shared by all, else the first listed.
+    const lists = gems.map(g => (g.weapon || '').split(',').map(x => x.trim()).filter(Boolean)).filter(l => l.length);
+    const main = new Set(), off = new Set();
+    for (const l of lists) {
+      const offs = l.filter(x => OFFHAND.test(x)), mains = l.filter(x => !OFFHAND.test(x));
+      if (offs.length && !mains.length) offs.forEach(x => off.add(x));
+      else if (mains.length) {
+        const shared = mains.find(x => lists.every(o => o.includes(x) || o.every(y => OFFHAND.test(y)))) || mains[0];
+        main.add(shared);
+      }
+    }
+    let m = [...main][0] || null, o = [...off][0] || null;
+    if (m && /^dual /i.test(m)) { const one = m.replace(/^dual /i, 'One Hand ').replace(/s$/, ''); m = one; o = o || one; }
+    if (m && /^two hand/i.test(m)) o = o || null;
+    return { main: m, off: o };
+  }
+  function weaponSetsOf(phase, data, build) {
     const sets = {};
     for (const s of (phase && phase.skills) || []) {
       if (!s.set || s.set < 2) continue;
       const g = data ? findGem(data, s.gem) : null;
       (sets[s.set] = sets[s.set] || []).push({ gem: s.gem, weapon: g && g.weapon ? g.weapon : null });
     }
-    return Object.keys(sets).map(Number).sort().map(n => ({ set: n, slot: 'Weapon set ' + ROMAN[n], gems: sets[n] }));
+    const from = phase ? phase.from || 1 : 1, to = phase ? phase.to || 100 : 100;
+    for (const w of (build && build.weaponSets) || []) if ((w.from || 1) <= to && !sets[w.set]) sets[w.set] = [];
+    return Object.keys(sets).map(Number).sort().map(n => {
+      const cur = ((build && build.weaponSets) || []).find(w => w.set === n && (w.from || 1) <= to && (!w.to || w.to >= from));
+      const auto = handsOf(sets[n]);
+      return { set: n, slot: 'Weapon set ' + ROMAN[n], gems: sets[n], main: cur && cur.main || auto.main, off: cur && cur.off !== undefined ? cur.off : auto.off,
+        unique: cur && cur.unique || null, uniqueFrom: cur && cur.unique ? cur.from || null : null, note: cur && cur.note || null };
+    });
   }
   function gearFor(build, phase, data) {
     const late = isLatePhase(phase);
@@ -159,38 +185,32 @@
       r.uniqueNow = ready ? r.unique : null;
       r.uniqueSoon = r.unique && !ready ? r.unique : null;
     }
-    // Weapon sets II / III: shown when the phase uses them, or when a unique for them is due.
-    const sets = weaponSetsOf(phase, data);
+    // Weapon sets II / III: from the phase's skills, the build's weapon set notes and set uniques.
+    const sets = weaponSetsOf(phase, data, build);
+    const curated = rows.filter(x => /^weapon set /i.test(x.slot));
+    const names = [...new Set([...sets.map(x => x.slot), ...curated.filter(x => x.uniqueNow || x.uniqueSoon).map(x => x.slot)])].sort();
+    const setRows = names.map(name => {
+      const c = curated.find(x => x.slot === name) || {}, w = sets.find(x => x.slot === name) || {};
+      const r = { slot: name, main: w.main || null, off: w.off || null, gems: w.gems || [], current: c.prio || [],
+        unique: c.unique || w.unique || null, uniqueFrom: c.uniqueFrom || w.uniqueFrom || null, note: c.note || w.note || null };
+      const ready = r.unique && (!r.uniqueFrom || from >= r.uniqueFrom - 1);
+      r.uniqueNow = ready ? r.unique : null; r.uniqueSoon = r.unique && !ready ? r.unique : null;
+      return r;
+    });
     const out = [];
     for (const r of rows) {
-      const m = /^weapon set (i+|\d)$/i.exec(r.slot);
-      if (m) continue;
+      if (/^weapon set /i.test(r.slot)) continue;
       out.push(r);
-      if (/^weapons?$/i.test(r.slot)) {
-        const curated = rows.filter(x => /^weapon set /i.test(x.slot));
-        const names = [...new Set([...sets.map(x => x.slot), ...curated.filter(x => x.uniqueNow || x.uniqueSoon).map(x => x.slot)])];
-        for (const name of names) {
-          const c = curated.find(x => x.slot === name) || { slot: name, current: [] };
-          const used = sets.find(x => x.slot === name);
-          out.push({ ...c, current: c.current || c.prio || [], gems: used ? used.gems : [] });
-        }
-      }
+      if (/^weapons?$/i.test(r.slot)) out.push(...setRows);
     }
-    if (!out.some(r => /^weapons?$/i.test(r.slot))) {
-      const curated = rows.filter(x => /^weapon set /i.test(x.slot));
-      const names = [...new Set([...sets.map(x => x.slot), ...curated.map(x => x.slot)])].sort().reverse();
-      for (const name of names) {
-        const c = curated.find(x => x.slot === name) || { slot: name };
-        const used = sets.find(x => x.slot === name);
-        out.unshift({ ...c, current: c.current || c.prio || [], gems: used ? used.gems : [] });
-      }
-    }
+    if (!out.some(r => /^weapons?$/i.test(r.slot))) out.unshift(...setRows);
     return out;
   }
   // Unique items the build names, with the level from which they are wanted.
   function namedUniques(build) {
     const out = [];
     for (const g of build.gearSlots || []) if (g.unique) out.push({ name: g.unique, slot: g.slot, from: g.uniqueFrom || 1 });
+    for (const w of build.weaponSets || []) if (w.unique) out.push({ name: w.unique, slot: 'Weapon set ' + ROMAN[w.set], from: w.from || 1 });
     for (const p of build.phases || []) for (const g of p.gearSlots || []) if (g.unique && !out.some(x => x.name === g.unique)) out.push({ name: g.unique, slot: g.slot, from: p.from || 1 });
     return out;
   }

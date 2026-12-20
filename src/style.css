@@ -140,3 +140,4 @@ ul.mods { margin: 2px 0 6px; padding-left: 16px; } ul.mods li.useful { color: #9
 .setup-body { display: block; margin: 6px 0 2px; }
 .body-ask { margin: 6px 0; padding: 6px; border: 1px solid #c8a04a; border-radius: 4px; font-size: 12px; }
 .body-ask select { max-width: 100%; }
+.hands span { margin-right: 10px; }

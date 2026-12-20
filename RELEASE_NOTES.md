@@ -1,4 +1,3 @@
-- Gear tab: weapon sets II and III. Each phase shows the sets its skills use, with the weapon each skill needs (for example Shroud: Dagger, Parry: Buckler), and the unique named for that set (Greentusk in weapon set III from level 46 for the Duelist).
-- Uniques wanted later: the Gear tab says "From level N: unique X (keep it if you find it)", and the Item tab says "Keep it: the build wants it from level N" when you copy one, so you don't throw it away.
-- The item check accepts weapons for any weapon set of the build, and every body armour type the guide suggests.
-- Mobalytics import: reads the Set 1/2/3 buttons of the equipment section and the uniques named by trade links, slot by slot.
+- Gear tab: weapon sets II and III now always show what goes in the main hand and in the off hand (for example Dagger + Buckler, or Greentusk + One Hand Sword), worked out from the weapons the set's skills need, for every class.
+- Fixed: weapon sets written as "Set II" on Mobalytics were not read by the import, so sets II and III could be missing from imported builds. Import the build again to get them.
+- The Duelist build's hand-written gear and weapon sets now always apply to your re-imported copy too.

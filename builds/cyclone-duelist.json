@@ -590,13 +590,6 @@
    "note": "Early on always physical over elemental; if elemental, pick Lightning."
   },
   {
-   "slot": "Weapon set III",
-   "prio": [],
-   "unique": "Greentusk",
-   "uniqueFrom": 46,
-   "note": "Named by the guide for weapon set III from level 46."
-  },
-  {
    "slot": "Rings",
    "prio": [
     "Phys damage",
@@ -677,5 +670,22 @@
    "note": "Best in slot for the Duelist: immunity to Ignite and Ignited Ground when it triggers."
   }
  ],
- "gearTips": "Keep flasks at your level; LIFE on every piece; highest phys DPS weapon."
+ "gearTips": "Keep flasks at your level; LIFE on every piece; highest phys DPS weapon.",
+ "weaponSets": [
+  {
+   "set": 2,
+   "from": 1,
+   "main": "Dagger",
+   "off": "Buckler",
+   "note": "For Shroud (dagger) and Parry (buckler)."
+  },
+  {
+   "set": 3,
+   "from": 46,
+   "main": "One Hand Sword",
+   "off": "One Hand Sword",
+   "unique": "Greentusk",
+   "note": "Greentusk in the main hand, any one-hand sword in the off hand (Gladiator's Prowess wants dual swords)."
+  }
+ ]
 }

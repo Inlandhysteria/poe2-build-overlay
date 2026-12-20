@@ -68,7 +68,7 @@ async function scrapePage() {
       const l = lines(el);
       const card = { gem: l[1], supports: [], tags: [] };
       for (const s of l.slice(2)) {
-        if (/^set\s*\d+$/i.test(s)) card.set = parseInt(s.replace(/\D/g, ''), 10);
+        if (/^(weapon\s*)?set\s*(\d+|i{1,3}|iv)$/i.test(s)) { const v = s.replace(/^(weapon\s*)?set\s*/i, '').toUpperCase(); card.set = /^\d+$/.test(v) ? +v : ({ I: 1, II: 2, III: 3, IV: 4 })[v]; }
         else if (/^spirit\s*\d+$/i.test(s)) card.spirit = parseInt(s.replace(/\D/g, ''), 10);
         else if (/^\+?\d+$/.test(s) || /^(level|lv\.?)\s*\d+$/i.test(s)) card.tags.push(s);
         else card.supports.push(s);
@@ -250,7 +250,11 @@ function toBuild(raw, data, L) {
       warnings.push(`"${x.v.label}": no level range on the page, starts at ${from} (edit if needed)`);
     }
     const skills = x.v.cards.map((c, i) => {
-      const s = { gem: c.gem, supports: c.supports };
+      // A "Set II" badge read as a support (older page markup) becomes the weapon set.
+      const ROM = { I: 1, II: 2, III: 3, IV: 4 };
+      const setTag = (c.supports || []).find(x => /^(weapon\s*)?set\s*(\d+|i{1,3}|iv)$/i.test(x));
+      const s = { gem: c.gem, supports: (c.supports || []).filter(x => x !== setTag) };
+      if (setTag && !c.set) { const v = setTag.replace(/^(weapon\s*)?set\s*/i, '').toUpperCase(); c.set = /^\d+$/.test(v) ? +v : ROM[v]; }
       if (c.set) s.set = c.set;
       if (c.spirit) s.spirit = c.spirit;
       return s;

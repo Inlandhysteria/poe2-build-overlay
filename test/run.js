@@ -174,7 +174,16 @@ console.log('charms OK');
   const p2 = L2.gearFor(b, b.phases[1], data), p3 = L2.gearFor(b, b.phases[2], data);
   const s2 = p2.find(x => x.slot === 'Weapon set II');
   assert.ok(s2 && s2.gems.some(g => g.gem === 'Parry' && g.weapon === 'Buckler'), 'set II in 23-46');
-  assert.ok(p2.find(x => x.slot === 'Weapon set III').uniqueSoon === 'Greentusk');
+  assert.strictEqual(s2.main, 'Dagger'); assert.strictEqual(s2.off, 'Buckler');
+  assert.ok(!p2.find(x => x.slot === 'Weapon set III'), 'set III not before its phase');
+  const s3 = p3.find(x => x.slot === 'Weapon set III');
+  assert.strictEqual(s3.main, 'One Hand Sword'); assert.strictEqual(s3.off, 'One Hand Sword');
+  // Derived hands without curated data
+  const nb = { ...b, weaponSets: undefined, gearSlots: undefined };
+  const d3 = L2.gearFor(nb, b.phases[2], data).find(x => x.slot === 'Weapon set III');
+  assert.strictEqual(d3.main, 'One Hand Sword'); assert.strictEqual(d3.off, 'One Hand Sword');
+  const d2 = L2.gearFor(nb, b.phases[1], data).find(x => x.slot === 'Weapon set II');
+  assert.strictEqual(d2.main, 'Dagger'); assert.strictEqual(d2.off, 'Buckler');
   assert.strictEqual(p3.find(x => x.slot === 'Weapon set III').uniqueNow, 'Greentusk');
   assert.strictEqual(p3.find(x => x.slot === 'Boots').uniqueNow, 'Wake of Destruction');
   const I2 = require('../src/items.js');

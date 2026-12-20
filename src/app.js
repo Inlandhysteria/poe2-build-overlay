@@ -235,6 +235,7 @@ function renderGear(rec) {
       html += `<div class="gslot"><div class="gname">${esc(g.slot)}</div><div class="gbody">`;
       if (g.base) html += `<div class="small">Base: ${esc(g.base)}</div>`;
       if (g.current && g.current.length) html += `<div class="chain">${chain(g.current)}</div>`;
+      if (g.main || g.off) html += `<div class="hands"><span>Main hand: <b>${esc(g.uniqueNow && /^weapon set /i.test(g.slot) ? g.uniqueNow + ' (' + (g.main || 'unique') + ')' : g.main || '-')}</b></span> <span>Off hand: <b>${esc(g.off || (g.main && /two hand/i.test(g.main) ? 'none (two-handed)' : '-'))}</b></span></div>`;
       if ((g.gems || []).length) html += `<div class="small">Used by: ${g.gems.map(x => esc(x.gem) + (x.weapon ? ' (' + esc(x.weapon) + ')' : '')).join(' · ')}</div>`;
       if (g.uniqueNow) html += `<div class="uq">Unique: ${esc(g.uniqueNow)}</div>`;
       else if (g.uniqueSoon) html += `<div class="small">From level ${g.uniqueFrom}: unique <b>${esc(g.uniqueSoon)}</b> (keep it if you find it)</div>`;

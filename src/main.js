@@ -80,7 +80,7 @@ function readBuilds() {
   for (const [id, b] of Object.entries(out)) {
     const base = bundled[id];
     if (b.bundled || !base || !base.curated) continue;
-    for (const k of ['gearSlots', 'gearTips', 'bodyOptions', 'bodyHint']) if (base[k] && !b[k]) b[k] = base[k];
+    for (const k of ['gearSlots', 'gearTips', 'bodyOptions', 'bodyHint', 'weaponSets']) if (base[k]) b[k] = base[k];
   }
   buildsCache = out;
   return out;
