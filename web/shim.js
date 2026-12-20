@@ -32,7 +32,6 @@
     if (bundled) return bundled;
     const [gd, idx] = await Promise.all([fetch('data/gamedata.json').then(r => r.json()), fetch('builds/index.json').then(r => r.json())]);
     gamedata = gd;
-    gamedata.uniques = await fetch('data/uniques.json').then(r => r.json()).catch(() => ({}));
     bundled = {};
     for (const f of idx) { const b = await fetch('builds/' + f).then(r => r.json()); bundled[b.id] = { ...b, bundled: true }; }
     return bundled;

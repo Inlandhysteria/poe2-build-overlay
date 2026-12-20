@@ -105,12 +105,10 @@
         for (const a of ATTRS) push(a, b[a], `weapon: ${b.name}`);
       }
     }
-    const bodyType = (phase && phase.body && data.body[phase.body]) ? phase.body : build.body;
-    if (opts.body !== false && bodyType && data.body[bodyType]) {
-      const b = bestBase(data.body[bodyType], level);
+    if (opts.body !== false && build.body && data.body[build.body]) {
+      const b = bestBase(data.body[build.body], level);
       if (b) { gear.body = b; for (const a of ATTRS) push(a, b[a], `body armour: ${b.name}`); }
     }
-    gear.bodyType = bodyType; gear.bodyWhy = (phase && phase.body && phase.bodyWhy) || build.bodyWhy || null;
     return { level, phase, req: res, capacity: cap, gemLevels, gemReqs, gear };
   }
 
@@ -268,8 +266,6 @@
       if (rem.length) steps.push({ id: 'sup-:' + k + ':' + rem.map(norm).join(','), kind: 'remove', text: `${s.gem}: remove ${rem.join(', ')}` });
       if (add.length) steps.push({ id: 'sup+:' + k + ':' + add.map(norm).join(','), kind: 'add', text: `${s.gem}: add ${add.join(', ')}` });
     }
-    const un = (p) => (p.uniques || []);
-    for (const u of un(to)) if (!un(from).some(x => x.name === u.name)) steps.push({ id: 'uniq+:' + norm(u.name), kind: 'add', text: `Unique for ${u.slot}: ${u.name} (${u.base})` });
     const ch = (p) => (p.charms || []);
     for (const c of ch(to)) if (!ch(from).includes(c)) steps.push({ id: 'charm+:' + norm(c), kind: 'add', text: `Charm: equip ${c}` });
     for (const c of ch(from)) if (!ch(to).includes(c)) steps.push({ id: 'charm-:' + norm(c), kind: 'remove', text: `Charm: ${c} no longer listed` });

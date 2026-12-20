@@ -212,11 +212,6 @@
     // An item the build names (a unique in its gear notes) is flagged as recommended.
     const gearText = [...((ctx.build || {}).gear || []).map(r => r.join(' ')), ...((ctx.phase || {}).gearNotes || []), ...((ctx.phase || {}).charms || [])].join(' ').toLowerCase();
     out.recommended = !!(item.name && /unique/i.test(item.rarity) && gearText.includes(item.name.toLowerCase()));
-    // Uniques named in any phase of the build: say from which phase.
-    if (item.name && /unique/i.test(item.rarity) && ctx.build && ctx.build.phases) {
-      const ph = ctx.build.phases.find(p => (p.uniques || []).some(u => u.name === item.name) || (p.charms || []).some(c => c.startsWith(item.name)));
-      if (ph) { out.recommended = true; out.recommendedPhase = ph.label; }
-    }
     out.notesSpecific = notes.specific;
     for (const w of wants) {
       const hits = item.mods.filter(m => w.mod.test(m.text)).map(m => m.text);

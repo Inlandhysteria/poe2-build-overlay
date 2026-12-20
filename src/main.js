@@ -50,7 +50,6 @@ state.session = Logic.newSession(Date.now(), null);
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const updater = Updater.create({ version: VERSION, onChange: (u) => send('update', u) });
 const gamedata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gamedata.json'), 'utf8'));
-try { gamedata.uniques = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'uniques.json'), 'utf8')); } catch { gamedata.uniques = {}; }
 
 function loadConfig() {
   try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CONFIG_PATH(), 'utf8')) }; }

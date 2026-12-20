@@ -158,18 +158,3 @@ console.log('flasks OK');
   assert.deepStrictEqual(L.phaseChanges({ skills: [], charms: ['A'] }, { skills: [], charms: ['A', 'B'] }).map(s => s.text), ['Charm: equip B']);
 }
 console.log('charms OK');
-
-// Uniques named by the build
-{
-  const Imp = require('../src/importer.js');
-  const d = { ...data, uniques: JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'uniques.json'), 'utf8')) };
-  const u = Imp.uniquesOf({ trade: [{ name: 'Wake of Destruction' }, { name: null, type: 'Iron Ring' }, { name: 'Not A Real Unique' }], eqItems: ['Rawhide Belt'], eqNotes: ["Endgame: Ryslatha's Coil."] }, d);
-  assert.deepStrictEqual(u.map(x => [x.name, x.slot, x.from]), [['Wake of Destruction', 'boots', 'trade'], ["Ryslatha's Coil", 'belt', 'notes']]);
-  const steps = L.phaseChanges({ skills: [], uniques: [] }, { skills: [], uniques: [u[0]] });
-  assert.ok(/Unique for boots: Wake of Destruction/.test(steps[0].text));
-  const I = require('../src/items.js');
-  const it = I.parseItem('Item Class: Boots\nRarity: Unique\nWake of Destruction\nSecured Leggings\n--------\nItem Level: 50');
-  const r = I.checkItem(it, { build: { phases: [{ label: 'Lvl 46-65', uniques: [u[0]] }] }, phase: {}, level: 50, attrs: {}, worn: [] });
-  assert.strictEqual(r.recommendedPhase, 'Lvl 46-65'); assert.strictEqual(r.verdict, 'best');
-}
-console.log('uniques OK');

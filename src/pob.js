@@ -166,7 +166,6 @@
     const set = r.itemSets.find(s => s === r.itemSets[(+r.activeItemSet || 1) - 1]) || r.itemSets[0] || { slots: [] };
     const gear = [];
     const charms = [];
-    const uniques = [];
     let weapon = null, body = null;
     const slots = set.slots.slice().sort((a, b) => (SLOT_ORDER.indexOf(a.name) + 99) % 99 - (SLOT_ORDER.indexOf(b.name) + 99) % 99);
     for (const sl of slots) {
@@ -175,13 +174,11 @@
       const it = itemSummary(text);
       if (/^Charm/i.test(sl.name)) { charms.push(it.base && it.base !== it.name ? `${it.name} (${it.base})` : it.name); continue; }
       if (/^Flask/i.test(sl.name)) continue;
-      if (/unique/i.test(it.rarity) && data.uniques && data.uniques[it.name]) uniques.push({ name: it.name, base: data.uniques[it.name][0], slot: data.uniques[it.name][1], from: 'pob' });
       gear.push([sl.name, `${it.name}${it.base && it.base !== it.name ? ' (' + it.base + ')' : ''}${it.mods.length ? ': ' + it.mods.slice(0, 8).join('; ') : ''}`]);
       if (sl.name === 'Weapon 1') for (const [type, bases] of Object.entries(data.weapons)) if (bases.some(b => b[0] === it.base)) weapon = type;
       if (sl.name === 'Body Armour') for (const [type, bases] of Object.entries(data.body)) if (bases.some(b => b[0] === it.base)) body = type;
     }
     if (charms.length) for (const p of out) p.charms = charms.slice();
-    if (uniques.length) out[out.length - 1].uniques = uniques;
     const cls = Object.keys(data.classes).find(c => c === r.build.className) || null;
     const asc = r.build.ascendClassName && r.build.ascendClassName !== 'None' ? r.build.ascendClassName : null;
     if (!cls) warnings.push(`Class "${r.build.className || '?'}" not recognised: using Duelist attributes.`);

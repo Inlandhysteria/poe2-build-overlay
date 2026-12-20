@@ -90,7 +90,6 @@ function renderItem(rec) {
     html += `<div class="item-head"><div><b>${esc(it.name)}</b>${it.base && it.base !== it.name ? ` <span class="small">${esc(it.base)}</span>` : ''}
       <div class="small">${esc(it.itemClass)} · ${esc(it.rarity)}${it.itemLevel ? ' · item level ' + it.itemLevel : ''}${it.corrupted ? ' · corrupted' : ''}</div></div>
       <span class="verdict ${V[0]}">${V[1]}</span></div>`;
-    if (r.recommendedPhase) html += `<div class="small ok">Named by the build in phase ${esc(r.recommendedPhase)}.</div>`;
     if (r.problems.length) html += '<ul class="problems">' + r.problems.map(p => `<li class="bad">${esc(p)}</li>`).join('') + '</ul>';
     if (r.ok.length) html += `<div class="small ok">${r.ok.map(esc).join(' ')}</div>`;
     if (r.useful.length) html += '<h4>Stats the build wants</h4><ul>' + r.useful.map(u => `<li><b>${esc(u.label)}:</b> ${u.mods.map(esc).join(' · ')}</li>`).join('') + '</ul>';
@@ -196,13 +195,8 @@ function renderGear(rec) {
   const r = rec.now;
   let html = '';
   if (r.gear.weapon) html += `<div class="kv"><b>Best ${esc(BUILD.weapon)} base you can wear:</b> ${esc(r.gear.weapon.name)} (${L.ATTRS.filter(a => r.gear.weapon[a]).map(a => a.toUpperCase() + ' ' + r.gear.weapon[a]).join(', ')})</div>`;
-  if (r.gear.body) {
-    const bt = r.gear.bodyType || BUILD.body;
-    html += `<div class="kv"><b>Best ${esc(BODY_LABEL[bt] || bt)} body armour:</b> ${esc(r.gear.body.name)} (${L.ATTRS.filter(a => r.gear.body[a]).map(a => a.toUpperCase() + ' ' + r.gear.body[a]).join(', ')})</div>`;
-    html += r.gear.bodyWhy ? `<div class="small">From the guide: "${esc(r.gear.bodyWhy)}"</div>` : (BUILD.imported ? `<div class="small">The guide does not name a body armour type: guessed from the class.</div>` : '');
-  }
+  if (r.gear.body) html += `<div class="kv"><b>Best ${esc(BODY_LABEL[BUILD.body] || BUILD.body)} body armour:</b> ${esc(r.gear.body.name)} (${L.ATTRS.filter(a => r.gear.body[a]).map(a => a.toUpperCase() + ' ' + r.gear.body[a]).join(', ')})</div>`;
   for (const [k, v] of BUILD.gear || []) html += `<div class="kv"><b>${esc(k)}:</b> ${rich(v)}</div>`;
-  if ((r.phase.uniques || []).length) html += `<div class="kv"><b>Uniques named by the build (${esc(r.phase.label)}):</b><ul>${r.phase.uniques.map(u => `<li>${esc(I.SLOT_LABEL[u.slot] || u.slot)}: <b>${esc(u.name)}</b> <span class="small">(${esc(u.base)}${u.from === 'notes' ? ' · mentioned in the notes' : ''})</span></li>`).join('')}</ul><div class="small">Other slots: the build page shows example items; look for the stats in the notes.</div></div>`;
   if ((r.phase.charms || []).length) html += `<div class="kv"><b>Charms (${esc(r.phase.label)}):</b> ${r.phase.charms.map(esc).join(', ')}</div>`;
   const notes = r.phase.gearNotes || [];
   if (notes.length) html += `<h4>From the build page (${esc(r.phase.label)})</h4><ul>` + notes.map(n => `<li>${rich(n)}</li>`).join('') + '</ul>';
@@ -421,8 +415,7 @@ function renderPreview() {
 function readPreview() {
   const b = pendingImport.build;
   b.name = $('pv-name').value.trim() || b.name;
-  b.class = $('pv-class').value; b.weapon = $('pv-weapon').value || null;
-  if ($('pv-body').value !== b.body) { b.body = $('pv-body').value; delete b.bodyWhy; b.phases.forEach(p => { delete p.body; delete p.bodyWhy; }); }
+  b.class = $('pv-class').value; b.weapon = $('pv-weapon').value || null; b.body = $('pv-body').value;
   document.querySelectorAll('#imp-preview input[data-from]').forEach(el => { b.phases[+el.dataset.from].from = Math.max(1, Math.min(100, parseInt(el.value, 10) || 1)); });
   b.phases.sort((x, y) => x.from - y.from);
   b.phases.forEach((p, i) => { p.to = i + 1 < b.phases.length ? Math.max(p.from, b.phases[i + 1].from - 1) : 100; });
@@ -642,12 +635,12 @@ function bind() {
   $('imp-preview').addEventListener('click', async e => {
     if (e.target.id !== 'pv-save') return;
     const b = readPreview();
-    // Same build imported again (same link): replace it instead of adding a copy.
+    // Same build imported again (same link): replace it instead of adding a copy, and keep the saved AI guide.
     const norm = (u) => String(u || '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
     const same = BUILDS.find(x => x.id === b.id) || (b.source && BUILDS.find(x => norm(x.source) === norm(b.source)));
     if (same) b.id = same.id;
     const old = same ? await window.overlay.getBuild(same.id) : null;
-    if (old && old.aiGuide && !b.aiGuide) b.aiGuide = old.aiGuide; // re-import keeps the saved AI guide
+    if (old && old.aiGuide && !b.aiGuide) b.aiGuide = old.aiGuide;
     await window.overlay.saveBuild(b);
     pendingImport = null; renderPreview();
     $('imp-status').textContent = 'Saved. The overlay now follows this build.';

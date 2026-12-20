@@ -1,1 +1,2 @@
-- Mobalytics import: the class now comes from the build title first, then the ascendancy. Before, a site menu link to another class (for example Druid) could be picked, which also gave a wrong body armour type. Import the build again, or check the Class field in the preview before saving.
+- Gear handling is back to how it was in 0.5.7 (the per-phase uniques and body armour changes of 0.5.8 and 0.5.12 are removed).
+- Kept: importing the same build again replaces it and keeps your saved AI guide; the class is taken from the build title first.

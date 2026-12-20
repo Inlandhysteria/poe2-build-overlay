@@ -67,9 +67,6 @@ In the game hover an item and press **Ctrl+C**. The desktop overlay notices the 
 - whether you can wear it now (level and attributes, after taking off what you wear in that slot; the Master at Arms weapon reduction is applied);
 - which stats the build asks for are on the item, and which are missing (from the build's gear notes);
 - a comparison with what you wear: copy your equipped item the same way and press **I wear this**. Worn items are saved per build; for rings the weaker one is compared.
-- whether the build names that exact unique item (or charm), and in which phase.
-
-**Uniques and charms named by the build.** Imports keep only unique items whose name is in the official list of PoE2 uniques (from Path of Building's game data), with their correct base; rare items in guides are examples, so only their stats are used. The Gear tab lists the uniques and charms of the current phase, and the phase-change checklist tells you when a new one comes in.
 
 The overlay only reads the clipboard. It never presses keys or reads the game's memory. You can turn it off in Settings.
 
