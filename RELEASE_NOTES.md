@@ -1,3 +1,3 @@
-- Item tab: life flasks, mana flasks and charms can be compared too. Press "I wear this" on the ones in your belt (charms have three slots; a charm is compared with the worn one of the same type).
-- Flavour text of uniques and the "Right click / Used automatically" hints no longer show up as modifiers; "Currently has N charges" is ignored.
-- A unique that the build's gear notes name is marked "Recommended by the build". The bundled Cyclone Duelist build now lists Beira's Anguish (Dousing Charm) as best in slot.
+- Charms in the build progression: the Mobalytics import now reads the charms of each phase (trade links, item icons and notes) and Path of Building imports read the charm slots.
+- The Gear tab lists the charms of the current phase, the phase-change checklist tells you when a new charm comes in, and the generated guide has a "Charms by phase" section.
+- Builds imported before this version: import them again to get their charms.

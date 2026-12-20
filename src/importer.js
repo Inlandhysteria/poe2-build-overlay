@@ -123,11 +123,13 @@ async function scrapePage() {
       try { const q = JSON.parse(new URL(a.href).searchParams.get('q')); return { category: q.query?.filters?.type_filters?.filters?.category?.option || null, name: q.query?.name || null, type: q.query?.type || null }; }
       catch { return null; }
     }).filter(Boolean) : [];
+    // Item names shown in the equipment section (icons' alt text), to find charms and named uniques.
+    const eqItems = eqSec ? [...new Set(Array.from(eqSec.querySelectorAll('img[alt]')).map(i => i.getAttribute('alt').trim()).filter(a => a && a.length < 60))] : [];
     variants.push({
       label, cards: cards.map(c => c.card),
       capacity: cap ? { str: +cap[1], dex: +cap[2], int: +cap[3] } : null,
       spirit: spirit ? +spirit[1] : null,
-      skillNotes, varNotes, eqNotes, trade,
+      skillNotes, varNotes, eqNotes, trade, eqItems,
     });
     log.push(`${label}: ${cards.length} skills`);
   }
@@ -160,6 +162,21 @@ function levelRange(label, notes) {
   const plus = (label + ' ' + (notes || []).join(' ')).match(/(\d{2,3})\s*\+|level\s*(\d{2,3})\s*\+/i);
   if (plus) return { from: +(plus[1] || plus[2]) };
   return {};
+}
+
+// Charms of a variant: from trade links (category or base type) and item names in the equipment section.
+function charmsOf(v) {
+  const out = [];
+  for (const t of v.trade || []) {
+    if (/charm/i.test(t.category || '') || /charm$/i.test(t.type || '')) out.push(t.name ? `${t.name} (${t.type || 'Charm'})` : (t.type || 'Charm'));
+  }
+  for (const a of v.eqItems || []) if (/charm/i.test(a) && !out.some(o => o.includes(a))) out.push(a);
+  for (const n of v.eqNotes || []) {
+    const m = n.match(/([A-Z][\w']+(?: [A-Z][\w']+)*) \(([\w ]+Charm)\)/);
+    const name = m && m[1].replace(/^(Use|Get|Take|Equip|Run|With|Try|Buy|Grab|Then|And|Or|A|An|The)\s+/i, '');
+    if (m && !out.some(o => o.includes(name))) out.push(`${name} (${m[2]})`);
+  }
+  return [...new Set(out)].slice(0, 6);
 }
 
 function toBuild(raw, data, L) {
@@ -202,6 +219,7 @@ function toBuild(raw, data, L) {
       capacity: x.v.capacity || undefined, spirit: x.v.spirit || undefined,
       notes: [...x.v.varNotes, ...x.v.skillNotes].slice(0, 30),
       gearNotes: x.v.eqNotes.slice(0, 40),
+      charms: charmsOf(x.v),
       skills,
     });
   });
@@ -264,6 +282,8 @@ function toBuild(raw, data, L) {
 
 // Guide sections computed by crossing the build with the game data (no web research).
 function analyse(phases, data, L, mainWeapon, raw) {
+  const charmSec = phases.filter(p => (p.charms || []).length).map(p => `${p.label}: ${p.charms.join(', ')}`);
+  const charmGuide = charmSec.length ? [{ title: 'Charms by phase', items: charmSec.concat(['Charms trigger by themselves when their condition is met (e.g. when you get ignited or frozen). Keep them in the belt and check the list when a phase changes.']) }] : [];
   const out = [];
   const last = phases[phases.length - 1];
   if (!last) return out;
@@ -319,8 +339,8 @@ function analyse(phases, data, L, mainWeapon, raw) {
   const q = encodeURIComponent(`poe2 ${(raw.title || core[0] || '').replace(/\[[^\]]*\]/g, '')} build guide`.replace(/\s+/g, ' ').trim());
   src.push(`Video guides: https://www.youtube.com/results?search_query=${q}`);
   out.push({ title: 'Sources to cross-check', items: src });
-  return out;
+  return out.concat(charmGuide);
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange, analyse };
+if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange, analyse, charmsOf };
 else window.Importer = { scrapePage, toBuild, levelRange, analyse };

@@ -197,6 +197,7 @@ function renderGear(rec) {
   if (r.gear.weapon) html += `<div class="kv"><b>Best ${esc(BUILD.weapon)} base you can wear:</b> ${esc(r.gear.weapon.name)} (${L.ATTRS.filter(a => r.gear.weapon[a]).map(a => a.toUpperCase() + ' ' + r.gear.weapon[a]).join(', ')})</div>`;
   if (r.gear.body) html += `<div class="kv"><b>Best ${esc(BODY_LABEL[BUILD.body] || BUILD.body)} body armour:</b> ${esc(r.gear.body.name)} (${L.ATTRS.filter(a => r.gear.body[a]).map(a => a.toUpperCase() + ' ' + r.gear.body[a]).join(', ')})</div>`;
   for (const [k, v] of BUILD.gear || []) html += `<div class="kv"><b>${esc(k)}:</b> ${rich(v)}</div>`;
+  if ((r.phase.charms || []).length) html += `<div class="kv"><b>Charms (${esc(r.phase.label)}):</b> ${r.phase.charms.map(esc).join(', ')}</div>`;
   const notes = r.phase.gearNotes || [];
   if (notes.length) html += `<h4>From the build page (${esc(r.phase.label)})</h4><ul>` + notes.map(n => `<li>${rich(n)}</li>`).join('') + '</ul>';
   if (BUILD.vendorRegex) html += `<div class="kv"><b>Vendor search:</b> <code>${esc(BUILD.vendorRegex)}</code> <button class="copy" data-copy="${esc(BUILD.vendorRegex)}">Copy</button>

@@ -210,7 +210,7 @@
     }
     const { wants, notes } = UTILITY.test(item.slot) ? { wants: [], notes: { specific: false } } : wantsFor(ctx.build || {}, ctx.phase, item.slot);
     // An item the build names (a unique in its gear notes) is flagged as recommended.
-    const gearText = [...((ctx.build || {}).gear || []).map(r => r.join(' ')), ...((ctx.phase || {}).gearNotes || [])].join(' ').toLowerCase();
+    const gearText = [...((ctx.build || {}).gear || []).map(r => r.join(' ')), ...((ctx.phase || {}).gearNotes || []), ...((ctx.phase || {}).charms || [])].join(' ').toLowerCase();
     out.recommended = !!(item.name && /unique/i.test(item.rarity) && gearText.includes(item.name.toLowerCase()));
     out.notesSpecific = notes.specific;
     for (const w of wants) {

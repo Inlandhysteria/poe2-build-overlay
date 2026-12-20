@@ -149,3 +149,12 @@ console.log('items2 OK');
   assert.strictEqual(I.parseItem('Item Class: Mana Flasks\nRarity: Normal\nSmall Mana Flask\n--------\nRecovers 50 Mana over 2 Seconds').slot, 'manaflask');
 }
 console.log('flasks OK');
+
+// Charms from Mobalytics
+{
+  const Imp = require('../src/importer.js');
+  assert.deepStrictEqual(Imp.charmsOf({ trade: [{ category: 'flask.charm', name: "Beira's Anguish", type: 'Dousing Charm' }], eqItems: ['Thawing Charm'], eqNotes: ['Use Nascent Hope (Golden Charm) early'] }),
+    ["Beira's Anguish (Dousing Charm)", 'Thawing Charm', 'Nascent Hope (Golden Charm)']);
+  assert.deepStrictEqual(L.phaseChanges({ skills: [], charms: ['A'] }, { skills: [], charms: ['A', 'B'] }).map(s => s.text), ['Charm: equip B']);
+}
+console.log('charms OK');

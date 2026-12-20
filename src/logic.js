@@ -266,6 +266,9 @@
       if (rem.length) steps.push({ id: 'sup-:' + k + ':' + rem.map(norm).join(','), kind: 'remove', text: `${s.gem}: remove ${rem.join(', ')}` });
       if (add.length) steps.push({ id: 'sup+:' + k + ':' + add.map(norm).join(','), kind: 'add', text: `${s.gem}: add ${add.join(', ')}` });
     }
+    const ch = (p) => (p.charms || []);
+    for (const c of ch(to)) if (!ch(from).includes(c)) steps.push({ id: 'charm+:' + norm(c), kind: 'add', text: `Charm: equip ${c}` });
+    for (const c of ch(from)) if (!ch(to).includes(c)) steps.push({ id: 'charm-:' + norm(c), kind: 'remove', text: `Charm: ${c} no longer listed` });
     if ((to.spirit || 0) !== (from.spirit || 0) && to.spirit) steps.push({ id: 'spirit:' + to.spirit, kind: 'info', text: `Spirit needed: ${to.spirit} (was ${from.spirit || 0})` });
     return steps;
   }
