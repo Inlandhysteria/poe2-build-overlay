@@ -138,7 +138,7 @@ async function scrapePage() {
   const treeSec = section(/^\s*passive tree\s*$/i);
   const overview = section(/^\s*build overview\s*$/i);
   return {
-    url: location.href.split('?')[0], title, classLinks, variants,
+    url: location.href.split(/[?#]/)[0].replace(/\/+$/, ''), title, classLinks, variants,
     howItPlays: paragraphs(howSec),
     passiveNotes: paragraphs(treeSec).filter(t => !/^(main|set \d):?$/i.test(t) && !/^\d+$/.test(t)),
     overview: paragraphs(overview),
@@ -281,7 +281,7 @@ function toBuild(raw, data, L) {
   return {
     build: {
       schema: 2,
-      id: slug(raw.url.split('/').pop() || raw.title),
+      id: slug(String(raw.url).split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop() || raw.title),
       name: raw.title || raw.url,
       source: raw.url,
       imported: new Date().toISOString().slice(0, 10),

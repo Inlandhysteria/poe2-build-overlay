@@ -637,7 +637,11 @@ function bind() {
   $('imp-preview').addEventListener('click', async e => {
     if (e.target.id !== 'pv-save') return;
     const b = readPreview();
-    const old = BUILDS.some(x => x.id === b.id) ? await window.overlay.getBuild(b.id) : null;
+    // Same build imported again (same link): replace it instead of adding a copy.
+    const norm = (u) => String(u || '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
+    const same = BUILDS.find(x => x.id === b.id) || (b.source && BUILDS.find(x => norm(x.source) === norm(b.source)));
+    if (same) b.id = same.id;
+    const old = same ? await window.overlay.getBuild(same.id) : null;
     if (old && old.aiGuide && !b.aiGuide) b.aiGuide = old.aiGuide; // re-import keeps the saved AI guide
     await window.overlay.saveBuild(b);
     pendingImport = null; renderPreview();

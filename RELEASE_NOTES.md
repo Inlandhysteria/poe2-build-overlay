@@ -1,1 +1,1 @@
-- Importing a build again now keeps the in-depth guide you saved from your AI (Guide tab). The new import replaces the old one with the same link; your character, profile and worn items stay.
+- Importing the same build again always replaces it, even when the link has a trailing slash, a #section or extra parameters, and keeps your saved AI guide.
