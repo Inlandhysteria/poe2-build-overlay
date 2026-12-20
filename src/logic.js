@@ -266,6 +266,8 @@
       if (rem.length) steps.push({ id: 'sup-:' + k + ':' + rem.map(norm).join(','), kind: 'remove', text: `${s.gem}: remove ${rem.join(', ')}` });
       if (add.length) steps.push({ id: 'sup+:' + k + ':' + add.map(norm).join(','), kind: 'add', text: `${s.gem}: add ${add.join(', ')}` });
     }
+    const un = (p) => (p.uniques || []);
+    for (const u of un(to)) if (!un(from).some(x => x.name === u.name)) steps.push({ id: 'uniq+:' + norm(u.name), kind: 'add', text: `Unique for ${u.slot}: ${u.name} (${u.base})` });
     const ch = (p) => (p.charms || []);
     for (const c of ch(to)) if (!ch(from).includes(c)) steps.push({ id: 'charm+:' + norm(c), kind: 'add', text: `Charm: equip ${c}` });
     for (const c of ch(from)) if (!ch(to).includes(c)) steps.push({ id: 'charm-:' + norm(c), kind: 'remove', text: `Charm: ${c} no longer listed` });

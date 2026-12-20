@@ -1,3 +1,4 @@
-- Charms in the build progression: the Mobalytics import now reads the charms of each phase (trade links, item icons and notes) and Path of Building imports read the charm slots.
-- The Gear tab lists the charms of the current phase, the phase-change checklist tells you when a new charm comes in, and the generated guide has a "Charms by phase" section.
-- Builds imported before this version: import them again to get their charms.
+- Unique items in the build progression: the Mobalytics import now finds the unique items named in each phase (trade links, item icons and exact mentions in the notes). Each name is checked against the official list of 430 PoE2 uniques (from Path of Building's game data), so only real uniques with their correct base are kept. Rare items in guides are treated as examples: only their stats are used.
+- The Gear tab lists the uniques of the current phase ("mentioned in the notes" when they only appear in the text), the phase-change checklist tells you when a new unique comes in, and the Item tab shows "Named by the build in phase X" when you copy one.
+- Path of Building imports add the uniques of the build's final gear to the last phase.
+- Builds imported before this version: import them again to get their uniques.

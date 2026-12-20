@@ -7,7 +7,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'data'), { recursive: true });
 for (const f of ['style.css', 'logic.js', 'items.js', 'pob.js', 'app.js', 'importer.js']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(OUT, f));
 fs.copyFileSync(path.join(ROOT, 'web', 'shim.js'), path.join(OUT, 'shim.js'));
-for (const f of ['gamedata.json', 'tree.json']) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(OUT, 'data', f));
+for (const f of ['gamedata.json', 'tree.json', 'uniques.json']) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(OUT, 'data', f));
 fs.cpSync(path.join(ROOT, 'builds'), path.join(OUT, 'builds'), { recursive: true });
 const builds = fs.readdirSync(path.join(OUT, 'builds')).filter(f => f.endsWith('.json') && f !== 'index.json');
 fs.writeFileSync(path.join(OUT, 'builds', 'index.json'), JSON.stringify(builds));

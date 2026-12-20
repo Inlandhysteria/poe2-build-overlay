@@ -179,6 +179,20 @@ function charmsOf(v) {
   return [...new Set(out)].slice(0, 6);
 }
 
+// Named uniques of a variant, only when the name is a real unique (checked against the game's list).
+// Rare items on build pages are just examples: their stats matter, not the item, so they are skipped.
+function uniquesOf(v, data) {
+  const U = (data && data.uniques) || {};
+  const names = Object.keys(U);
+  const found = new Map();
+  const add = (name, from) => { if (U[name] && !found.has(name)) found.set(name, { name, base: U[name][0], slot: U[name][1], from }); };
+  for (const t of v.trade || []) if (t.name) add(t.name, 'trade');
+  for (const a of v.eqItems || []) add(a, 'icon');
+  const text = (v.eqNotes || []).join('\n');
+  for (const n of names) if (n.length > 4 && text.includes(n) && new RegExp(`(^|[^\\w'])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w'])`).test(text)) add(n, 'notes');
+  return [...found.values()].filter(u => u.slot !== 'charm').slice(0, 20);
+}
+
 function toBuild(raw, data, L) {
   // Class / ascendancy from the page's category links.
   let cls = null, asc = null;
@@ -220,6 +234,7 @@ function toBuild(raw, data, L) {
       notes: [...x.v.varNotes, ...x.v.skillNotes].slice(0, 30),
       gearNotes: x.v.eqNotes.slice(0, 40),
       charms: charmsOf(x.v),
+      uniques: uniquesOf(x.v, data),
       skills,
     });
   });
@@ -282,6 +297,8 @@ function toBuild(raw, data, L) {
 
 // Guide sections computed by crossing the build with the game data (no web research).
 function analyse(phases, data, L, mainWeapon, raw) {
+  const uniqSec = phases.filter(p => (p.uniques || []).length).map(p => `${p.label}: ${p.uniques.map(u => `${u.name} (${u.base})`).join(', ')}`);
+  const uniqGuide = uniqSec.length ? [{ title: 'Unique items named by the build', items: uniqSec.concat(['Only uniques are listed by name: for the other slots the build page shows example items, what matters is their stats (see the gear notes).']) }] : [];
   const charmSec = phases.filter(p => (p.charms || []).length).map(p => `${p.label}: ${p.charms.join(', ')}`);
   const charmGuide = charmSec.length ? [{ title: 'Charms by phase', items: charmSec.concat(['Charms trigger by themselves when their condition is met (e.g. when you get ignited or frozen). Keep them in the belt and check the list when a phase changes.']) }] : [];
   const out = [];
@@ -339,8 +356,8 @@ function analyse(phases, data, L, mainWeapon, raw) {
   const q = encodeURIComponent(`poe2 ${(raw.title || core[0] || '').replace(/\[[^\]]*\]/g, '')} build guide`.replace(/\s+/g, ' ').trim());
   src.push(`Video guides: https://www.youtube.com/results?search_query=${q}`);
   out.push({ title: 'Sources to cross-check', items: src });
-  return out.concat(charmGuide);
+  return out.concat(uniqGuide, charmGuide);
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange, analyse, charmsOf };
+if (typeof module !== 'undefined' && module.exports) module.exports = { scrapePage, toBuild, levelRange, analyse, charmsOf, uniquesOf };
 else window.Importer = { scrapePage, toBuild, levelRange, analyse };
