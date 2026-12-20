@@ -19,7 +19,28 @@ const BODY_LABEL = { str: 'Armour (Str)', dex: 'Evasion (Dex)', int: 'Energy Shi
 function currentLevel() { return S.state.level || S.config.manualLevel || 1; }
 function opts() {
   const c = S.config;
-  return { maxGemLevel: c.maxGemLevel, lookahead: c.lookahead, weapon: c.weapon, body: c.body, includeUtility: c.includeUtility, weaponReduction: c.weaponReduction };
+  return { maxGemLevel: c.maxGemLevel, lookahead: c.lookahead, weapon: c.weapon, body: c.body, includeUtility: c.includeUtility, weaponReduction: c.weaponReduction, bodyType: bodyType() };
+}
+
+
+// Body armour type: the player's choice for this build, else the build's default.
+function bodyType() { const c = S.config; return (c.bodyChoice && DATA && DATA.body[c.bodyChoice]) ? c.bodyChoice : BUILD && BUILD.body; }
+function bodyOptions() {
+  const all = Object.keys(BODY_LABEL).filter(k => !DATA || DATA.body[k]);
+  const pref = (BUILD.bodyOptions || []).filter(k => all.includes(k));
+  return [...pref, ...all.filter(k => !pref.includes(k))].map(k => ({ k, label: BODY_LABEL[k] + (pref.includes(k) ? ' · suggested by the guide' : '') }));
+}
+function fillBodySelect(el) {
+  const cur = bodyType();
+  const html = bodyOptions().map(o => `<option value="${o.k}"${o.k === cur ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+  if (document.activeElement !== el) el.value = cur;
+}
+function classLine() {
+  const k = DATA.classes[BUILD.class];
+  if (!k) return '';
+  return `This build is a <b>${esc(BUILD.class)}${BUILD.ascendancy ? ' (' + esc(BUILD.ascendancy) + ')' : ''}</b>: a new ${esc(BUILD.class)} starts with STR ${k.str}, DEX ${k.dex}, INT ${k.int}. ` +
+    `The body armour type decides which attributes your armour asks for, so pick the one you use.`;
 }
 
 function render() {
@@ -51,6 +72,17 @@ function render() {
   $('setup').classList.toggle('hidden', !needSetup);
   $('attr-card').classList.toggle('unconfirmed', needSetup);
   for (const a of L.ATTRS) { const el = $('su-' + a); if (document.activeElement !== el && !el.dataset.touched) el.value = c.attrs[a]; }
+  const askBody = !needSetup && !c.bodyChoice && c.body !== false && BUILD.body;
+  $('body-ask').classList.toggle('hidden', !askBody);
+  if (askBody) {
+    $('body-ask-text').textContent = `Which body armour do you use? ${BUILD.bodyHint || ''} The numbers above count it.`;
+    fillBodySelect($('body-ask-sel'));
+  }
+  if (needSetup) {
+    setHTML($('su-class'), classLine());
+    fillBodySelect($('su-body'));
+    $('su-body-hint').textContent = BUILD.bodyHint || '';
+  }
 
   $('next-pick').textContent = L.ATTR_LABEL[rec.pick];
   $('next-pick').className = 'pick ' + rec.pick;
@@ -193,13 +225,35 @@ function renderGems(rec) {
 
 function renderGear(rec) {
   const r = rec.now;
+  const base = (b) => `${esc(b.name)} (${L.ATTRS.filter(a => b[a]).map(a => a.toUpperCase() + ' ' + b[a]).join(', ')})`;
+  const chain = (list) => list.map((x, i) => `<span class="prio p${Math.min(i, 3)}">${esc(x)}</span>`).join('<span class="gt">›</span>');
+  const slots = L.gearFor(BUILD, r.phase);
   let html = '';
-  if (r.gear.weapon) html += `<div class="kv"><b>Best ${esc(BUILD.weapon)} base you can wear:</b> ${esc(r.gear.weapon.name)} (${L.ATTRS.filter(a => r.gear.weapon[a]).map(a => a.toUpperCase() + ' ' + r.gear.weapon[a]).join(', ')})</div>`;
-  if (r.gear.body) html += `<div class="kv"><b>Best ${esc(BODY_LABEL[BUILD.body] || BUILD.body)} body armour:</b> ${esc(r.gear.body.name)} (${L.ATTRS.filter(a => r.gear.body[a]).map(a => a.toUpperCase() + ' ' + r.gear.body[a]).join(', ')})</div>`;
-  for (const [k, v] of BUILD.gear || []) html += `<div class="kv"><b>${esc(k)}:</b> ${rich(v)}</div>`;
+  if (slots.length) {
+    html += `<div class="small">Stat priorities by slot, most important first (${esc(r.phase.label)}). Rare items in guides are only examples: look for these stats.</div>`;
+    for (const g of slots) {
+      html += `<div class="gslot"><div class="gname">${esc(g.slot)}</div><div class="gbody">`;
+      if (g.base) html += `<div class="small">Base: ${esc(g.base)}</div>`;
+      if (g.current && g.current.length) html += `<div class="chain">${chain(g.current)}</div>`;
+      const uq = g.uniqueNow || (g.unique && !g.uniqueLate ? g.unique : null);
+      if (uq) html += `<div class="uq">Unique: ${esc(uq)}</div>`;
+      else if (g.unique && g.uniqueLate) html += `<div class="small">Endgame unique: ${esc(g.unique)}</div>`;
+      if (g.later) html += `<div class="small">Endgame: ${g.later.map(esc).join(' › ')}</div>`;
+      if (/^weapon/i.test(g.slot) && r.gear.weapon) html += `<div class="small">Best ${esc(BUILD.weapon)} base you can wear now: ${base(r.gear.weapon)}</div>`;
+      if (/^body/i.test(g.slot) && r.gear.body) html += `<div class="small">${esc(BODY_LABEL[bodyType()] || bodyType())} (your choice in Settings): at your level ${base(r.gear.body)}</div>`;
+      if (g.note) html += `<div class="small">${rich(g.note)}</div>`;
+      html += '</div></div>';
+    }
+    if (BUILD.gearTips) html += `<div class="kv"><b>Tips:</b> ${rich(BUILD.gearTips)}</div>`;
+  } else {
+    if (r.gear.weapon) html += `<div class="kv"><b>Best ${esc(BUILD.weapon)} base you can wear:</b> ${base(r.gear.weapon)}</div>`;
+    if (r.gear.body) html += `<div class="kv"><b>${esc(BODY_LABEL[bodyType()] || bodyType())} body armour (your choice in Settings):</b> ${base(r.gear.body)}</div>`;
+    for (const [k, v] of BUILD.gear || []) html += `<div class="kv"><b>${esc(k)}:</b> ${rich(v)}</div>`;
+    if ((r.phase.gearNotes || []).length) html += '<div class="small">The guide has no stat priority lists ("A > B > C") for this phase: here is its text.</div>';
+  }
   if ((r.phase.charms || []).length) html += `<div class="kv"><b>Charms (${esc(r.phase.label)}):</b> ${r.phase.charms.map(esc).join(', ')}</div>`;
   const notes = r.phase.gearNotes || [];
-  if (notes.length) html += `<h4>From the build page (${esc(r.phase.label)})</h4><ul>` + notes.map(n => `<li>${rich(n)}</li>`).join('') + '</ul>';
+  if (notes.length) html += `<details${slots.length ? '' : ' open'}><summary>From the build page (${esc(r.phase.label)})</summary><ul>` + notes.map(n => `<li>${rich(n)}</li>`).join('') + '</ul></details>';
   if (BUILD.vendorRegex) html += `<div class="kv"><b>Vendor search:</b> <code>${esc(BUILD.vendorRegex)}</code> <button class="copy" data-copy="${esc(BUILD.vendorRegex)}">Copy</button>
     <div class="small">Paste it in the search box at the bottom of a vendor's window (or the stash): items worth buying for this build light up.</div></div>`;
   if (!html) html = '<div class="small">No gear notes for this build.</div>';
@@ -330,6 +384,7 @@ function renderSettings() {
   set('set-opacity', c.opacity);
   $('set-weapon').checked = !!c.weapon; $('set-body').checked = !!c.body; $('set-util').checked = !!c.includeUtility;
   $('set-itemcheck').checked = c.itemCheck !== false;
+  fillBodySelect($('set-bodytype'));
   $('set-autohide').checked = !!c.hideWhenUnfocused;
   $('log-status').textContent = `Log: ${st.logStatus || '-'}${st.logPath ? ' (' + st.logPath + ')' : ''}`;
 }
@@ -534,7 +589,14 @@ function bind() {
   $('attr-table').addEventListener('change', e => { const a = e.target.dataset.attr; if (a) setAttrs({ [a]: Math.max(0, parseInt(e.target.value, 10) || 0) }); });
   $('attr-table').addEventListener('click', e => { const a = e.target.dataset.add; if (a) setAttrs({ [a]: (S.config.attrs[a] || 0) + 5 }); });
   for (const a of L.ATTRS) $('su-' + a).oninput = e => { e.target.dataset.touched = '1'; };
-  $('su-ok').onclick = () => { const v = a => Math.max(0, parseInt($('su-' + a).value, 10) || 0); setAttrs({ str: v('str'), dex: v('dex'), int: v('int') }); };
+  $('su-ok').onclick = () => {
+    const v = a => Math.max(0, parseInt($('su-' + a).value, 10) || 0);
+    S.config.bodyChoice = $('su-body').value; window.overlay.setConfig({ bodyChoice: S.config.bodyChoice });
+    setAttrs({ str: v('str'), dex: v('dex'), int: v('int') });
+  };
+  $('body-ask-ok').onclick = () => { if (!$('body-ask-sel').value) return; S.config.bodyChoice = $('body-ask-sel').value; window.overlay.setConfig({ bodyChoice: S.config.bodyChoice }); render(); };
+  $('body-ask-sel').onchange = e => { S.config.bodyChoice = e.target.value; window.overlay.setConfig({ bodyChoice: e.target.value }); render(); };
+  $('set-bodytype').onchange = e => { S.config.bodyChoice = e.target.value; window.overlay.setConfig({ bodyChoice: e.target.value }); render(); };
   $('toast').onclick = (e) => { if (!e.target.closest('a')) $('toast').classList.add('hidden'); };
   $('btn-update').onclick = () => { if (S.config.compact) window.overlay.setConfig({ compact: false }); if (UPD.status === 'available' || UPD.status === 'ready') installUpdate(); else showPanel('settings'); };
   $('update-bar').addEventListener('click', e => { if (e.target.dataset.upd) installUpdate(); });

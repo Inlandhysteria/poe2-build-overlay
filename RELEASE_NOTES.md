@@ -1,2 +1,3 @@
-- Gear handling is back to how it was in 0.5.7 (the per-phase uniques and body armour changes of 0.5.8 and 0.5.12 are removed).
-- Kept: importing the same build again replaces it and keeps your saved AI guide; the class is taken from the build title first.
+- New Gear tab: one row per slot with the stat priorities, most important first, the base to look for and the unique item when the guide names one. Endgame priorities appear when you reach the endgame phases. Rare items in guides are treated as examples.
+- Body armour type: the overlay now asks which one you use (Armour, Armour/ES, …), shows the ones the guide suggests and your class's starting attributes. Change it any time in Settings, per build.
+- Imported builds: priorities are read only from clear "A > B > C" lines; otherwise the guide's text is shown.

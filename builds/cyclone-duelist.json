@@ -571,5 +571,103 @@
    "Cyclone guide (ConquestCapped)",
    "https://conquestcapped.com/guides/path-of-exile-2/cyclone-master-at-arms-build/"
   ]
- ]
+ ],
+ "bodyOptions": [
+  "str",
+  "strint"
+ ],
+ "bodyHint": "The guide says: Armour or Armour/ES base.",
+ "gearSlots": [
+  {
+   "slot": "Weapon",
+   "base": "Two-handed sword",
+   "prio": [
+    "Phys damage",
+    "+Melee skills",
+    "Attack speed",
+    "Lightning/Cold damage"
+   ],
+   "note": "Early on always physical over elemental; if elemental, pick Lightning."
+  },
+  {
+   "slot": "Rings",
+   "prio": [
+    "Phys damage",
+    "Life",
+    "Lightning/Cold damage"
+   ],
+   "late": [
+    "Phys damage",
+    "Life",
+    "Life leech",
+    "Resistances"
+   ]
+  },
+  {
+   "slot": "Body",
+   "base": "Armour or Armour/ES",
+   "prio": [
+    "Life",
+    "Resistances"
+   ],
+   "late": [
+    "Life",
+    "Resistances",
+    "Spirit (about 40-50 for Berserk + Herald of Blood)"
+   ]
+  },
+  {
+   "slot": "Gloves",
+   "prio": [
+    "Phys damage",
+    "Attack speed",
+    "Life",
+    "Resistances"
+   ],
+   "late": [
+    "+Melee skills",
+    "Phys damage",
+    "Attack speed",
+    "Life",
+    "Resistances"
+   ]
+  },
+  {
+   "slot": "Boots",
+   "prio": [
+    "Movement speed",
+    "Life",
+    "Resistances"
+   ],
+   "unique": "Wake of Destruction",
+   "note": "Wake of Destruction gives Shocked Ground."
+  },
+  {
+   "slot": "Belt",
+   "base": "Life recovery from flasks implicit (e.g. Rawhide Belt)",
+   "prio": [
+    "Life",
+    "Resistances"
+   ],
+   "unique": "Ryslatha's Coil",
+   "uniqueLate": true
+  },
+  {
+   "slot": "Amulet",
+   "prio": [
+    "+Melee skills",
+    "Attributes (Str/Dex/Int)",
+    "Life",
+    "Resistances"
+   ],
+   "note": "Main source of attributes early on."
+  },
+  {
+   "slot": "Charms",
+   "prio": [],
+   "unique": "Beira's Anguish (Dousing Charm)",
+   "note": "Best in slot for the Duelist: immunity to Ignite and Ignited Ground when it triggers."
+  }
+ ],
+ "gearTips": "Keep flasks at your level; LIFE on every piece; highest phys DPS weapon."
 }

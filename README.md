@@ -60,6 +60,11 @@ Settings → **Hide the overlay when the game is not in front** (desktop, Window
 
 Builds panel → **Share** saves a `.poe2build.json` file with the whole build, AI guide included. Your friend opens it with **Import a build file** (desktop or web).
 
+## Gear by stat priority
+Build guides name rare items only as examples: what matters is the stats. The **Gear** tab shows one row per slot with its stat priorities, most important first (for example `Weapon: Phys damage › +Melee skills › Attack speed › Lightning/Cold damage`), the base to look for, and the unique item when the guide names one for that slot. Where the guide changes priorities for the endgame, the current phase decides which list you see. For imported builds the lists are read only from clear "A > B > C" lines in the guide's equipment section; otherwise the guide's own text is shown.
+
+**Body armour type.** It decides which attributes your armour asks for, so the overlay asks you which one you use (Armour, Armour/ES, …) and marks the ones the guide suggests. You can change it any time in Settings; it is saved per build.
+
 ## Item check
 
 In the game hover an item and press **Ctrl+C**. The desktop overlay notices the copied item and opens the **Item** tab; on the web version paste it (Ctrl+V). It shows:

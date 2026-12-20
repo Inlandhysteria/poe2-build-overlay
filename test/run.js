@@ -158,3 +158,20 @@ console.log('flasks OK');
   assert.deepStrictEqual(L.phaseChanges({ skills: [], charms: ['A'] }, { skills: [], charms: ['A', 'B'] }).map(s => s.text), ['Charm: equip B']);
 }
 console.log('charms OK');
+
+// Gear priorities by slot
+{
+  const L2 = require('../src/logic.js');
+  const pr = L2.parsePriorities(['Weapon: Phys damage > +Melee skills > Attack speed', 'Gloves', 'Attack speed > Life > Resistances', 'Use an increased Armour and Energy Shield ring.', 'Boots - Movement speed > Life', 'Phys > Crit']);
+  assert.deepStrictEqual(pr.map(x => x.slot), ['Weapon', 'Gloves', 'Boots']);
+  assert.deepStrictEqual(pr[1].prio, ['Attack speed', 'Life', 'Resistances']);
+  const b = build;
+  const early = L2.gearFor(b, b.phases[0]), late = L2.gearFor(b, b.phases[b.phases.length - 1]);
+  const belt = (l) => l.find(x => x.slot === 'Belt');
+  assert.strictEqual(belt(early).uniqueNow, null); assert.strictEqual(belt(late).uniqueNow, "Ryslatha's Coil");
+  assert.strictEqual(early.find(x => x.slot === 'Boots').uniqueNow, 'Wake of Destruction');
+  assert.ok(late.find(x => x.slot === 'Gloves').current[0] === '+Melee skills');
+  const lb = L2.requirementsAt(b, data, 60, { bodyType: 'strint' });
+  assert.ok(lb.gear.body && lb.gear.body.int > 0, 'body choice used');
+  console.log('gear OK');
+}

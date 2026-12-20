@@ -38,6 +38,9 @@
         <label class="dex">Dex <input id="su-dex" type="number" min="0"></label>
         <label class="int">Int <input id="su-int" type="number" min="0"></label>
       </div>
+      <div id="su-class" class="setup-text"></div>
+      <label class="setup-body">Body armour type <select id="su-body"></select></label>
+      <div id="su-body-hint" class="small"></div>
       <button id="su-ok" class="primary">Confirm</button>
       <div class="small">Then, every time you allocate an attribute node, press <b>+5</b> on the attribute you picked.</div>
     </section>
@@ -52,6 +55,7 @@
         <thead><tr><th></th><th>You have</th><th>Needed now</th><th id="th-soon">In 5 lv</th><th></th></tr></thead>
         <tbody></tbody>
       </table>
+      <div id="body-ask" class="body-ask hidden"><span id="body-ask-text"></span> <select id="body-ask-sel"></select> <button id="body-ask-ok">OK</button></div>
       <div class="hint">After allocating an attribute node press <b>+5</b>. Fix the numbers when you change gear with attributes (character sheet, C).</div>
     </section>
 
@@ -133,6 +137,7 @@
         <span class="small">Master at Arms: Manifold Master 20%, Vaal Artefacts 30%. Enter the total once allocated.</span>
       </label>
       <label class="chk"><input id="set-body" type="checkbox"> Include body armour requirements</label>
+      <label>Body armour type for this build <select id="set-bodytype"></select></label>
       <label class="chk"><input id="set-util" type="checkbox"> Count utility gems too (heralds, warcries, buffs)</label>
       <label class="chk desktop-only"><input id="set-itemcheck" type="checkbox"> Item check: read items copied in game with Ctrl+C</label>
       <label class="chk desktop-only"><input id="set-autohide" type="checkbox"> Hide the overlay when the game is not in front (browser, Discord…)</label>

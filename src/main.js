@@ -74,7 +74,14 @@ function readBuilds() {
     }
   };
   load(path.join(ROOT, 'builds'), true);
+  const bundled = { ...out };
   load(USER_BUILDS(), false);
+  // A re-imported copy of a curated build keeps the hand-written gear priorities and body options.
+  for (const [id, b] of Object.entries(out)) {
+    const base = bundled[id];
+    if (b.bundled || !base || !base.curated) continue;
+    for (const k of ['gearSlots', 'gearTips', 'bodyOptions', 'bodyHint']) if (base[k] && !b[k]) b[k] = base[k];
+  }
   buildsCache = out;
   return out;
 }

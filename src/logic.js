@@ -105,11 +105,43 @@
         for (const a of ATTRS) push(a, b[a], `weapon: ${b.name}`);
       }
     }
-    if (opts.body !== false && build.body && data.body[build.body]) {
-      const b = bestBase(data.body[build.body], level);
+    const bodyType = opts.bodyType && data.body[opts.bodyType] ? opts.bodyType : build.body;
+    if (opts.body !== false && bodyType && data.body[bodyType]) {
+      const b = bestBase(data.body[bodyType], level);
       if (b) { gear.body = b; for (const a of ATTRS) push(a, b[a], `body armour: ${b.name}`); }
     }
     return { level, phase, req: res, capacity: cap, gemLevels, gemReqs, gear };
+  }
+
+
+  // Gear by slot: stat priorities ("A > B > C") and named uniques. A phase can carry its own
+  // list (imports); curated builds have build.gearSlots with an optional "late" list for endgame.
+  const SLOT_RE = /^(weapons?|main[- ]hand|off[- ]hand|two[- ]hand(?:ed)?(?: weapon)?|helmet|helm|body(?: armou?r)?|chest|gloves|boots|belt|amulet|rings?|quiver|shield|focus|jewels?|flasks?|charms?)\b/i;
+  function parsePriorities(lines) {
+    const out = [];
+    let pending = null;
+    for (const raw of lines || []) {
+      const line = String(raw).trim();
+      if (!line) continue;
+      const m = SLOT_RE.exec(line);
+      const rest = m ? line.slice(m[0].length).replace(/^\s*[:\-–—]\s*/, '') : line;
+      if (m && !rest) { pending = m[0]; continue; }           // a heading such as "Gloves"
+      const slot = m && /^[:\-–—\s]/.test(line.slice(m[0].length)) ? m[0] : pending;
+      pending = null;
+      if (!slot || !/>/.test(rest)) continue;                  // only clear priority lists
+      const prio = rest.split(/\s*>\s*/).map(x => x.replace(/[.;]+$/, '').trim()).filter(Boolean);
+      if (prio.length < 2 || prio.some(x => x.length > 60)) continue;
+      const name = slot[0].toUpperCase() + slot.slice(1).toLowerCase();
+      if (!out.some(x => x.slot === name)) out.push({ slot: name, prio });
+    }
+    return out;
+  }
+  function isLatePhase(phase) { return !!phase && /end ?game|maps?|late/i.test(phase.label || ''); }
+  function gearFor(build, phase) {
+    if (phase && Array.isArray(phase.gearSlots) && phase.gearSlots.length) return phase.gearSlots.map(g => ({ ...g, current: g.prio }));
+    const late = isLatePhase(phase);
+    return (build.gearSlots || []).map(g => ({ ...g, current: late && g.late ? g.late : g.prio, later: !late && g.late ? g.late : null,
+      uniqueNow: g.unique && (!g.uniqueLate || late) ? g.unique : null }));
   }
 
   // Which attribute to take on the next attribute node.
@@ -274,12 +306,12 @@
   }
 
   // Per-build profile: each build remembers its own character, attributes and manual settings.
-  const PROFILE_KEYS = ['character', 'attrs', 'attrsConfirmed', 'manualLevel', 'weaponReduction', 'worn', 'phaseChecks'];
+  const PROFILE_KEYS = ['character', 'attrs', 'attrsConfirmed', 'manualLevel', 'weaponReduction', 'worn', 'phaseChecks', 'bodyChoice'];
   function switchProfile(config, toId, baseAttrs) {
     if (!toId || toId === config.activeBuild) return config;
     const profiles = { ...(config.profiles || {}) };
     if (config.activeBuild) profiles[config.activeBuild] = Object.fromEntries(PROFILE_KEYS.map(k => [k, config[k]]));
-    const p = profiles[toId] || { character: '', attrs: { ...(baseAttrs || { str: 11, dex: 11, int: 7 }) }, attrsConfirmed: false, manualLevel: null, weaponReduction: 0, worn: {}, phaseChecks: {} };
+    const p = profiles[toId] || { character: '', attrs: { ...(baseAttrs || { str: 11, dex: 11, int: 7 }) }, attrsConfirmed: false, manualLevel: null, weaponReduction: 0, worn: {}, phaseChecks: {}, bodyChoice: null };
     return { ...config, ...p, profiles, activeBuild: toId };
   }
   // Build whose profile follows this character (other than the active one), if any.
@@ -289,6 +321,6 @@
     return hit ? hit[0] : null;
   }
 
-  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase, nextPhase, phaseChanges, zoneCheck, newSession, sessionUpdate, sessionSummary };
+  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase, nextPhase, phaseChanges, zoneCheck, newSession, sessionUpdate, sessionSummary, parsePriorities, gearFor, isLatePhase };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

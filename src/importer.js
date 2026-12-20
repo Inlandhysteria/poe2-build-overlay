@@ -221,6 +221,7 @@ function toBuild(raw, data, L) {
       capacity: x.v.capacity || undefined, spirit: x.v.spirit || undefined,
       notes: [...x.v.varNotes, ...x.v.skillNotes].slice(0, 30),
       gearNotes: x.v.eqNotes.slice(0, 40),
+      gearSlots: L.parsePriorities(x.v.eqNotes),
       charms: charmsOf(x.v),
       skills,
     });
@@ -246,6 +247,7 @@ function toBuild(raw, data, L) {
   else if (has(/\barmou?r base|armou?r pieces|body with armou?r/)) body = 'str';
   else if (has(/evasion base|evasion pieces/)) body = 'dex';
   else if (has(/energy shield base|es base/)) body = 'int';
+  const bodyHint = body ? 'Taken from the guide notes: check it.' : `Estimated from the ${cls} class: check what the guide suggests.`;
   if (!body) {
     const b = data.classes[cls];
     body = ['str', 'dex', 'int'].filter(a => b[a] >= 11).join('') || 'str';
@@ -272,7 +274,7 @@ function toBuild(raw, data, L) {
       name: raw.title || raw.url,
       source: raw.url,
       imported: new Date().toISOString().slice(0, 10),
-      class: cls, ascendancy: asc, weapon, body,
+      class: cls, ascendancy: asc, weapon, body, bodyHint,
       phases,
       gear: [],
       guide,

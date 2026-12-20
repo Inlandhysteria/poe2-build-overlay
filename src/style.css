@@ -126,3 +126,17 @@ body.compact .zone { display: none; }
 /* Passive tree highlights */
 ul.nodes { margin: 2px 0 6px; padding-left: 16px; } ul.nodes li { margin: 2px 0; } ul.nodes li.new b { color: var(--gold); }
 ul.mods { margin: 2px 0 6px; padding-left: 16px; } ul.mods li.useful { color: #9fd89f; }
+
+.gslot { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.gslot .gname { flex: 0 0 64px; font-weight: 600; color: #e6c27a; }
+.gslot .gbody { flex: 1; min-width: 0; }
+.chain { line-height: 1.6; }
+.chain .gt { color: #777; margin: 0 4px; }
+.prio.p0 { color: #fff; font-weight: 600; }
+.prio.p1 { color: #ddd; }
+.prio.p2 { color: #bbb; }
+.prio.p3 { color: #999; }
+.uq { color: #c87a3a; font-weight: 600; }
+.setup-body { display: block; margin: 6px 0 2px; }
+.body-ask { margin: 6px 0; padding: 6px; border: 1px solid #c8a04a; border-radius: 4px; font-size: 12px; }
+.body-ask select { max-width: 100%; }

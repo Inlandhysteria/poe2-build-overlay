@@ -38,7 +38,12 @@
   }
   async function allBuilds() {
     const out = { ...(await loadBundled()) };
-    for (const b of Object.values(load(UB, {}))) out[b.id] = { ...b, bundled: false };
+    const CURATED = ['gearSlots', 'gearTips', 'bodyOptions', 'bodyHint'];
+    for (const b of Object.values(load(UB, {}))) {
+      const base = out[b.id];
+      const extra = base && base.curated ? Object.fromEntries(CURATED.filter(k => base[k] && !b[k]).map(k => [k, base[k]])) : {};
+      out[b.id] = { ...b, ...extra, bundled: false };
+    }
     return out;
   }
 
