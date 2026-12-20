@@ -194,15 +194,17 @@ function uniquesOf(v, data) {
 }
 
 function toBuild(raw, data, L) {
-  // Class / ascendancy from the page's category links.
+  // Class / ascendancy: the build title first (site menus link to every class), then an
+  // ascendancy link, then a class link.
   let cls = null, asc = null;
-  for (const c of raw.classLinks || []) {
-    for (const [name, info] of Object.entries(data.classes)) {
-      if (slug(name) === c) cls = cls || name;
-      for (const a of info.ascendancies) if (slug(a) === c) { asc = asc || a; cls = cls || name; }
-    }
+  const inTitle = (n) => new RegExp('\\b' + n + '\\b', 'i').test(raw.title || '');
+  for (const [name, info] of Object.entries(data.classes)) for (const a of info.ascendancies) if (!asc && inTitle(a)) { asc = a; cls = name; }
+  if (!cls) cls = Object.keys(data.classes).find(inTitle) || null;
+  const links = raw.classLinks || [];
+  for (const [name, info] of Object.entries(data.classes)) for (const a of info.ascendancies) {
+    if (!asc && links.includes(slug(a)) && (!cls || cls === name)) { asc = a; cls = cls || name; }
   }
-  if (!cls) cls = Object.keys(data.classes).find(n => new RegExp('\\b' + n + '\\b', 'i').test(raw.title)) || 'Duelist';
+  if (!cls) cls = Object.keys(data.classes).find(n => links.includes(slug(n))) || 'Duelist';
 
   const ordered = raw.variants.map((v, i) => ({ v, i, r: levelRange(v.label, v.varNotes) }));
   const rank = (x) => x.r.from != null ? x.r.from : /early/i.test(x.v.label) ? 1000 : /late/i.test(x.v.label) ? 3000 : /end ?game/i.test(x.v.label) ? 2000 : 500 + x.i;

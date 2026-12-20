@@ -1,2 +1,1 @@
-- Body armour type: the Mobalytics import now takes it only from a sentence that recommends a base (for example "Armour/ES body armour"), not from stat lines such as "increased Armour and Energy Shield". It can change by phase, and the Gear tab shows the sentence it comes from, or says it was guessed from the class.
-- Import the build again to get the corrected type.
+- Mobalytics import: the class now comes from the build title first, then the ascendancy. Before, a site menu link to another class (for example Druid) could be picked, which also gave a wrong body armour type. Import the build again, or check the Class field in the preview before saving.
