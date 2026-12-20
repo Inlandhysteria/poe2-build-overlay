@@ -637,6 +637,8 @@ function bind() {
   $('imp-preview').addEventListener('click', async e => {
     if (e.target.id !== 'pv-save') return;
     const b = readPreview();
+    const old = BUILDS.find(x => x.id === b.id);
+    if (old && old.aiGuide && !b.aiGuide) b.aiGuide = old.aiGuide; // re-import keeps the saved AI guide
     await window.overlay.saveBuild(b);
     pendingImport = null; renderPreview();
     $('imp-status').textContent = 'Saved. The overlay now follows this build.';
