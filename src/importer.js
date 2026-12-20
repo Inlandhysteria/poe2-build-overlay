@@ -125,8 +125,24 @@ async function scrapePage() {
     }).filter(Boolean) : [];
     // Item names shown in the equipment section (icons' alt text), to find charms and named uniques.
     const eqItems = eqSec ? [...new Set(Array.from(eqSec.querySelectorAll('img[alt]')).map(i => i.getAttribute('alt').trim()).filter(a => a && a.length < 60))] : [];
+    // Weapon sets: the equipment section can have "Set 1 / Set 2 / Set 3" buttons; read the trade links of each.
+    const eqSets = [];
+    if (eqSec) {
+      const setBtns = Array.from(eqSec.querySelectorAll('button,[role=tab],[role=button]')).filter(b => /^\s*set\s*\d\s*$/i.test(b.textContent || ''));
+      for (const b of setBtns) {
+        const n = +(b.textContent.match(/\d/) || [0])[0];
+        try { b.click(); } catch {}
+        await sleep(450);
+        const tr = Array.from(eqSec.querySelectorAll('a[href*="trade2/search"]')).map(a => {
+          try { const q = JSON.parse(new URL(a.href).searchParams.get('q')); return { category: q.query?.filters?.type_filters?.filters?.category?.option || null, name: q.query?.name || null, type: q.query?.type || null }; }
+          catch { return null; }
+        }).filter(Boolean);
+        eqSets.push({ set: n, trade: tr });
+      }
+      if (setBtns[0]) { try { setBtns[0].click(); } catch {} await sleep(300); }
+    }
     variants.push({
-      label, cards: cards.map(c => c.card),
+      label, cards: cards.map(c => c.card), eqSets,
       capacity: cap ? { str: +cap[1], dex: +cap[2], int: +cap[3] } : null,
       spirit: spirit ? +spirit[1] : null,
       skillNotes, varNotes, eqNotes, trade, eqItems,
@@ -179,6 +195,34 @@ function charmsOf(v) {
   return [...new Set(out)].slice(0, 6);
 }
 
+
+// Unique items named by the page's trade links (a trade search by name is a unique), put on their slot.
+// Weapons and off-hands found only in weapon set 2 or 3 go on "Weapon set II/III".
+const CAT_SLOT = { 'armour.helmet': 'Helmet', 'armour.chest': 'Body', 'armour.gloves': 'Gloves', 'armour.boots': 'Boots', 'armour.belt': 'Belt',
+  'accessory.amulet': 'Amulet', 'accessory.ring': 'Rings', 'accessory.belt': 'Belt', 'armour.shield': 'Weapon', 'armour.buckler': 'Weapon', 'armour.focus': 'Weapon', 'weapon.quiver': 'Weapon' };
+function withUniques(rows, v) {
+  const out = rows.map(r => ({ ...r }));
+  const put = (slot, name) => {
+    if (!name || /charm/i.test(slot)) return;
+    let r = out.find(x => x.slot === slot);
+    if (!r) { r = { slot, prio: [] }; out.push(r); }
+    if (!r.unique) r.unique = name;
+  };
+  const sets = (v.eqSets || []).filter(x => x.trade.length);
+  const inSet = (t, n) => sets.some(x => x.set === n && x.trade.some(y => y.name === t.name));
+  for (const t of v.trade || []) {
+    if (!t.name || !t.category || /flask|charm/.test(t.category)) continue;
+    const isWeapon = /^weapon\./.test(t.category) || /shield|buckler|focus|quiver/.test(t.category);
+    if (isWeapon && sets.length && !inSet(t, 1)) { const n = [2, 3].find(k => inSet(t, k)); put(n ? 'Weapon set ' + ['', 'I', 'II', 'III'][n] : 'Weapon', t.name); }
+    else put(isWeapon ? 'Weapon' : (CAT_SLOT[t.category] || null), t.name);
+  }
+  for (const x of sets) if (x.set > 1) for (const t of x.trade) {
+    const isWeapon = t.category && (/^weapon\./.test(t.category) || /shield|buckler|focus|quiver/.test(t.category));
+    if (isWeapon && t.name && !inSet(t, 1)) put('Weapon set ' + ['', 'I', 'II', 'III'][x.set], t.name);
+  }
+  return out.filter(r => r.slot);
+}
+
 function toBuild(raw, data, L) {
   // Class / ascendancy: the build title first (site menus link to every class), then an
   // ascendancy link, then a class link.
@@ -221,7 +265,7 @@ function toBuild(raw, data, L) {
       capacity: x.v.capacity || undefined, spirit: x.v.spirit || undefined,
       notes: [...x.v.varNotes, ...x.v.skillNotes].slice(0, 30),
       gearNotes: x.v.eqNotes.slice(0, 40),
-      gearSlots: L.parsePriorities(x.v.eqNotes),
+      gearSlots: withUniques(L.parsePriorities(x.v.eqNotes), x.v),
       charms: charmsOf(x.v),
       skills,
     });

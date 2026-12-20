@@ -1,3 +1,4 @@
-- New Gear tab: one row per slot with the stat priorities, most important first, the base to look for and the unique item when the guide names one. Endgame priorities appear when you reach the endgame phases. Rare items in guides are treated as examples.
-- Body armour type: the overlay now asks which one you use (Armour, Armour/ES, …), shows the ones the guide suggests and your class's starting attributes. Change it any time in Settings, per build.
-- Imported builds: priorities are read only from clear "A > B > C" lines; otherwise the guide's text is shown.
+- Gear tab: weapon sets II and III. Each phase shows the sets its skills use, with the weapon each skill needs (for example Shroud: Dagger, Parry: Buckler), and the unique named for that set (Greentusk in weapon set III from level 46 for the Duelist).
+- Uniques wanted later: the Gear tab says "From level N: unique X (keep it if you find it)", and the Item tab says "Keep it: the build wants it from level N" when you copy one, so you don't throw it away.
+- The item check accepts weapons for any weapon set of the build, and every body armour type the guide suggests.
+- Mobalytics import: reads the Set 1/2/3 buttons of the equipment section and the uniques named by trade links, slot by slot.

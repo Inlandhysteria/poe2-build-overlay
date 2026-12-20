@@ -590,6 +590,13 @@
    "note": "Early on always physical over elemental; if elemental, pick Lightning."
   },
   {
+   "slot": "Weapon set III",
+   "prio": [],
+   "unique": "Greentusk",
+   "uniqueFrom": 46,
+   "note": "Named by the guide for weapon set III from level 46."
+  },
+  {
    "slot": "Rings",
    "prio": [
     "Phys damage",
@@ -640,7 +647,8 @@
     "Resistances"
    ],
    "unique": "Wake of Destruction",
-   "note": "Wake of Destruction gives Shocked Ground."
+   "note": "Wake of Destruction (Secured Leggings) gives Shocked Ground: best in slot from level 46.",
+   "uniqueFrom": 46
   },
   {
    "slot": "Belt",
@@ -650,7 +658,7 @@
     "Resistances"
    ],
    "unique": "Ryslatha's Coil",
-   "uniqueLate": true
+   "uniqueFrom": 70
   },
   {
    "slot": "Amulet",

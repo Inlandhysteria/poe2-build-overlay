@@ -137,11 +137,71 @@
     return out;
   }
   function isLatePhase(phase) { return !!phase && /end ?game|maps?|late/i.test(phase.label || ''); }
-  function gearFor(build, phase) {
-    if (phase && Array.isArray(phase.gearSlots) && phase.gearSlots.length) return phase.gearSlots.map(g => ({ ...g, current: g.prio }));
+  const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+  // Weapon sets 2+ used by the phase's skills, with the weapon each gem needs (from the game data).
+  function weaponSetsOf(phase, data) {
+    const sets = {};
+    for (const s of (phase && phase.skills) || []) {
+      if (!s.set || s.set < 2) continue;
+      const g = data ? findGem(data, s.gem) : null;
+      (sets[s.set] = sets[s.set] || []).push({ gem: s.gem, weapon: g && g.weapon ? g.weapon : null });
+    }
+    return Object.keys(sets).map(Number).sort().map(n => ({ set: n, slot: 'Weapon set ' + ROMAN[n], gems: sets[n] }));
+  }
+  function gearFor(build, phase, data) {
     const late = isLatePhase(phase);
-    return (build.gearSlots || []).map(g => ({ ...g, current: late && g.late ? g.late : g.prio, later: !late && g.late ? g.late : null,
-      uniqueNow: g.unique && (!g.uniqueLate || late) ? g.unique : null }));
+    const from = phase ? phase.from || 1 : 1;
+    let rows;
+    if (phase && Array.isArray(phase.gearSlots) && phase.gearSlots.length) rows = phase.gearSlots.map(g => ({ ...g, current: g.prio }));
+    else rows = (build.gearSlots || []).map(g => ({ ...g, current: late && g.late ? g.late : g.prio, later: !late && g.late ? g.late : null }));
+    for (const r of rows) {
+      const ready = r.unique && (!r.uniqueFrom || from >= r.uniqueFrom - 1);
+      r.uniqueNow = ready ? r.unique : null;
+      r.uniqueSoon = r.unique && !ready ? r.unique : null;
+    }
+    // Weapon sets II / III: shown when the phase uses them, or when a unique for them is due.
+    const sets = weaponSetsOf(phase, data);
+    const out = [];
+    for (const r of rows) {
+      const m = /^weapon set (i+|\d)$/i.exec(r.slot);
+      if (m) continue;
+      out.push(r);
+      if (/^weapons?$/i.test(r.slot)) {
+        const curated = rows.filter(x => /^weapon set /i.test(x.slot));
+        const names = [...new Set([...sets.map(x => x.slot), ...curated.filter(x => x.uniqueNow || x.uniqueSoon).map(x => x.slot)])];
+        for (const name of names) {
+          const c = curated.find(x => x.slot === name) || { slot: name, current: [] };
+          const used = sets.find(x => x.slot === name);
+          out.push({ ...c, current: c.current || c.prio || [], gems: used ? used.gems : [] });
+        }
+      }
+    }
+    if (!out.some(r => /^weapons?$/i.test(r.slot))) {
+      const curated = rows.filter(x => /^weapon set /i.test(x.slot));
+      const names = [...new Set([...sets.map(x => x.slot), ...curated.map(x => x.slot)])].sort().reverse();
+      for (const name of names) {
+        const c = curated.find(x => x.slot === name) || { slot: name };
+        const used = sets.find(x => x.slot === name);
+        out.unshift({ ...c, current: c.current || c.prio || [], gems: used ? used.gems : [] });
+      }
+    }
+    return out;
+  }
+  // Unique items the build names, with the level from which they are wanted.
+  function namedUniques(build) {
+    const out = [];
+    for (const g of build.gearSlots || []) if (g.unique) out.push({ name: g.unique, slot: g.slot, from: g.uniqueFrom || 1 });
+    for (const p of build.phases || []) for (const g of p.gearSlots || []) if (g.unique && !out.some(x => x.name === g.unique)) out.push({ name: g.unique, slot: g.slot, from: p.from || 1 });
+    return out;
+  }
+  // Every weapon type the build's skills use, in any weapon set.
+  function buildWeapons(build, data) {
+    const out = new Set(build.weapon ? [build.weapon] : []);
+    for (const p of build.phases || []) for (const s of p.skills || []) {
+      const g = findGem(data, s.gem);
+      if (g && g.weapon) for (const w of g.weapon.split(',')) out.add(w.trim());
+    }
+    return [...out];
   }
 
   // Which attribute to take on the next attribute node.
@@ -321,6 +381,6 @@
     return hit ? hit[0] : null;
   }
 
-  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase, nextPhase, phaseChanges, zoneCheck, newSession, sessionUpdate, sessionSummary, parsePriorities, gearFor, isLatePhase };
+  const api = { switchProfile, buildForCharacter, ATTRS, ATTR_LABEL, gemStatRequirement, findGem, gemColor, levelReqOf, gemLevelFor, phaseFor, supportCapacity, requirementsAt, recommend, parseLine, levelUpDiff, bestBase, nextPhase, phaseChanges, zoneCheck, newSession, sessionUpdate, sessionSummary, parsePriorities, gearFor, isLatePhase, weaponSetsOf, namedUniques, buildWeapons };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

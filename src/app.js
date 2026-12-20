@@ -117,8 +117,8 @@ function renderItem(rec) {
   let html = '';
   if (ITEM) {
     const it = ITEM;
-    const r = I.checkItem(it, { build: BUILD, phase: rec.now.phase, level: currentLevel(), attrs: S.config.attrs, weaponReduction: S.config.weaponReduction, worn: wornItems(it.slot) });
-    const V = { best: ['ok', 'Recommended by the build'], yes: ['ok', 'Good for the build'], ok: ['ok', 'Usable now'], meh: ['warn', 'Wearable, few stats the build wants'], no: ['bad', 'Not for you now'] }[r.verdict];
+    const r = I.checkItem(it, { build: BUILD, phase: rec.now.phase, level: currentLevel(), named: L.namedUniques(BUILD), weapons: L.buildWeapons(BUILD, DATA), bodyTypes: [bodyType(), ...(BUILD.bodyOptions || [])], attrs: S.config.attrs, weaponReduction: S.config.weaponReduction, worn: wornItems(it.slot) });
+    const V = { keep: ['ok', r.recommendedFrom ? `Keep it: the build wants it from level ${r.recommendedFrom}` : 'Keep it'], best: ['ok', 'Recommended by the build'], yes: ['ok', 'Good for the build'], ok: ['ok', 'Usable now'], meh: ['warn', 'Wearable, few stats the build wants'], no: ['bad', 'Not for you now'] }[r.verdict];
     html += `<div class="item-head"><div><b>${esc(it.name)}</b>${it.base && it.base !== it.name ? ` <span class="small">${esc(it.base)}</span>` : ''}
       <div class="small">${esc(it.itemClass)} · ${esc(it.rarity)}${it.itemLevel ? ' · item level ' + it.itemLevel : ''}${it.corrupted ? ' · corrupted' : ''}</div></div>
       <span class="verdict ${V[0]}">${V[1]}</span></div>`;
@@ -227,7 +227,7 @@ function renderGear(rec) {
   const r = rec.now;
   const base = (b) => `${esc(b.name)} (${L.ATTRS.filter(a => b[a]).map(a => a.toUpperCase() + ' ' + b[a]).join(', ')})`;
   const chain = (list) => list.map((x, i) => `<span class="prio p${Math.min(i, 3)}">${esc(x)}</span>`).join('<span class="gt">›</span>');
-  const slots = L.gearFor(BUILD, r.phase);
+  const slots = L.gearFor(BUILD, r.phase, DATA);
   let html = '';
   if (slots.length) {
     html += `<div class="small">Stat priorities by slot, most important first (${esc(r.phase.label)}). Rare items in guides are only examples: look for these stats.</div>`;
@@ -235,11 +235,11 @@ function renderGear(rec) {
       html += `<div class="gslot"><div class="gname">${esc(g.slot)}</div><div class="gbody">`;
       if (g.base) html += `<div class="small">Base: ${esc(g.base)}</div>`;
       if (g.current && g.current.length) html += `<div class="chain">${chain(g.current)}</div>`;
-      const uq = g.uniqueNow || (g.unique && !g.uniqueLate ? g.unique : null);
-      if (uq) html += `<div class="uq">Unique: ${esc(uq)}</div>`;
-      else if (g.unique && g.uniqueLate) html += `<div class="small">Endgame unique: ${esc(g.unique)}</div>`;
+      if ((g.gems || []).length) html += `<div class="small">Used by: ${g.gems.map(x => esc(x.gem) + (x.weapon ? ' (' + esc(x.weapon) + ')' : '')).join(' · ')}</div>`;
+      if (g.uniqueNow) html += `<div class="uq">Unique: ${esc(g.uniqueNow)}</div>`;
+      else if (g.uniqueSoon) html += `<div class="small">From level ${g.uniqueFrom}: unique <b>${esc(g.uniqueSoon)}</b> (keep it if you find it)</div>`;
       if (g.later) html += `<div class="small">Endgame: ${g.later.map(esc).join(' › ')}</div>`;
-      if (/^weapon/i.test(g.slot) && r.gear.weapon) html += `<div class="small">Best ${esc(BUILD.weapon)} base you can wear now: ${base(r.gear.weapon)}</div>`;
+      if (/^weapons?$/i.test(g.slot) && r.gear.weapon) html += `<div class="small">Best ${esc(BUILD.weapon)} base you can wear now: ${base(r.gear.weapon)}</div>`;
       if (/^body/i.test(g.slot) && r.gear.body) html += `<div class="small">${esc(BODY_LABEL[bodyType()] || bodyType())} (your choice in Settings): at your level ${base(r.gear.body)}</div>`;
       if (g.note) html += `<div class="small">${rich(g.note)}</div>`;
       html += '</div></div>';
@@ -253,7 +253,7 @@ function renderGear(rec) {
   }
   if ((r.phase.charms || []).length) html += `<div class="kv"><b>Charms (${esc(r.phase.label)}):</b> ${r.phase.charms.map(esc).join(', ')}</div>`;
   const notes = r.phase.gearNotes || [];
-  if (notes.length) html += `<details${slots.length ? '' : ' open'}><summary>From the build page (${esc(r.phase.label)})</summary><ul>` + notes.map(n => `<li>${rich(n)}</li>`).join('') + '</ul></details>';
+  if (notes.length) html += `<details${slots.some(g => (g.current || []).length) ? '' : ' open'}><summary>From the build page (${esc(r.phase.label)})</summary><ul>` + notes.map(n => `<li>${rich(n)}</li>`).join('') + '</ul></details>';
   if (BUILD.vendorRegex) html += `<div class="kv"><b>Vendor search:</b> <code>${esc(BUILD.vendorRegex)}</code> <button class="copy" data-copy="${esc(BUILD.vendorRegex)}">Copy</button>
     <div class="small">Paste it in the search box at the bottom of a vendor's window (or the stash): items worth buying for this build light up.</div></div>`;
   if (!html) html = '<div class="small">No gear notes for this build.</div>';

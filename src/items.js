@@ -199,19 +199,25 @@
     }
     if (ctx.build && item.slot === 'weapon' && ctx.build.weapon) {
       const want = String(ctx.build.weapon).toLowerCase().replace(/two hand(ed)? /, '').replace(/one hand(ed)? /, '').replace(/s$/, '');
-      if (want && !item.itemClass.toLowerCase().includes(want.split(' ').pop())) out.problems.push(`The build uses ${ctx.build.weapon}; this is ${item.itemClass}.`);
+      const types = (ctx.weapons && ctx.weapons.length ? ctx.weapons : [ctx.build.weapon]).map(w => String(w).toLowerCase().replace(/^dual /, '').replace(/two hand(ed)? /, '').replace(/one hand(ed)? /, '').replace(/s$/, ''));
+      const cls = item.itemClass.toLowerCase();
+      if (want && !types.some(t => t && cls.includes(t.split(' ').pop()))) out.problems.push(`The build uses ${(ctx.weapons && ctx.weapons.length ? ctx.weapons : [ctx.build.weapon]).join(', ')}; this is ${item.itemClass}.`);
     }
     if (ctx.build && item.slot === 'body' && ctx.build.body) {
       const has = { str: !!item.props['Armour'], dex: !!item.props['Evasion Rating'], int: !!item.props['Energy Shield'] };
-      const want = String(ctx.build.body);
-      const match = ['str', 'dex', 'int'].every(a => want.includes(a) === has[a]);
+      const choices = (ctx.bodyTypes && ctx.bodyTypes.filter(Boolean).length ? ctx.bodyTypes.filter(Boolean) : [ctx.build.body]).map(String);
+      const want = choices[0];
+      const match = choices.some(w => ['str', 'dex', 'int'].every(a => w.includes(a) === has[a]));
       const label = ['str', 'dex', 'int'].filter(a => want.includes(a)).map(a => ({ str: 'Armour', dex: 'Evasion', int: 'Energy Shield' })[a]).join('/');
       if (!match) out.problems.push(`The build prefers ${label} body armour.`);
     }
     const { wants, notes } = UTILITY.test(item.slot) ? { wants: [], notes: { specific: false } } : wantsFor(ctx.build || {}, ctx.phase, item.slot);
     // An item the build names (a unique in its gear notes) is flagged as recommended.
     const gearText = [...((ctx.build || {}).gear || []).map(r => r.join(' ')), ...((ctx.phase || {}).gearNotes || []), ...((ctx.phase || {}).charms || [])].join(' ').toLowerCase();
-    out.recommended = !!(item.name && /unique/i.test(item.rarity) && gearText.includes(item.name.toLowerCase()));
+    const isUnique = item.name && /unique/i.test(item.rarity);
+    const named = isUnique ? (ctx.named || []).find(n => n.name.toLowerCase() === item.name.toLowerCase()) : null;
+    out.recommended = !!(isUnique && (named || gearText.includes(item.name.toLowerCase())));
+    if (named && named.from > (ctx.level || 1)) out.recommendedFrom = named.from;
     out.notesSpecific = notes.specific;
     for (const w of wants) {
       const hits = item.mods.filter(m => w.mod.test(m.text)).map(m => m.text);
@@ -240,7 +246,7 @@
       for (const [k, label] of STATS) if (mine[k]) out.diffs.push({ key: k, label, new: mine[k], worn: null, delta: null });
       for (const [t, v] of Object.entries(mine.other || {})) out.diffs.push({ key: 'mod:' + t, label: otherLabel(t), new: v, worn: null, delta: null });
     }
-    out.verdict = out.problems.length ? 'no' : out.recommended ? 'best' : UTILITY.test(item.slot) ? 'ok' : (out.missing.length > out.useful.length ? 'meh' : 'yes');
+    out.verdict = out.recommendedFrom ? 'keep' : out.problems.length ? 'no' : out.recommended ? 'best' : UTILITY.test(item.slot) ? 'ok' : (out.missing.length > out.useful.length ? 'meh' : 'yes');
     return out;
   }
 
