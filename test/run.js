@@ -138,3 +138,14 @@ console.log('session OK');
   assert.strictEqual(r.diffs.find(d => /Fire Damage/.test(d.label)).worn, 4.5);
 }
 console.log('items2 OK');
+
+// Flasks and charms
+{
+  const I = require('../src/items.js');
+  const c = I.parseItem("Item Class: Charms\nRarity: Unique\nBeira's Anguish\nDousing Charm\n--------\nLasts 3 Seconds\nCurrently has 40 Charges\n--------\nRequires: Level 32\n--------\nItem Level: 80\n--------\n22% Chance to gain a charge when you kill an enemy\n--------\nThey found a crying child tied to a frozen pyre.\nShe was clad in ice, but the village was ash.\n--------\nUsed automatically when condition is met. Can only hold charges while in belt.");
+  assert.strictEqual(c.slot, 'charm');
+  assert.deepStrictEqual(c.mods.map(m => m.text), ['Lasts 3 Seconds', '22% Chance to gain a charge when you kill an enemy']);
+  assert.strictEqual(I.checkItem(c, { build, phase: build.phases[1], level: 40, attrs: {}, worn: [] }).verdict, 'best');
+  assert.strictEqual(I.parseItem('Item Class: Mana Flasks\nRarity: Normal\nSmall Mana Flask\n--------\nRecovers 50 Mana over 2 Seconds').slot, 'manaflask');
+}
+console.log('flasks OK');

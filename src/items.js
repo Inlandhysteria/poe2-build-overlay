@@ -5,9 +5,10 @@
   const SLOTS = {
     helmets: 'helmet', 'body armours': 'body', gloves: 'gloves', boots: 'boots', belts: 'belt', amulets: 'amulet', rings: 'ring',
     shields: 'offhand', bucklers: 'offhand', foci: 'offhand', quivers: 'offhand',
-    flasks: 'flask', 'life flasks': 'flask', 'mana flasks': 'flask', charms: 'charm', jewels: 'jewel',
+    flasks: 'lifeflask', 'life flasks': 'lifeflask', 'mana flasks': 'manaflask', charms: 'charm', jewels: 'jewel',
   };
-  const SLOT_LABEL = { weapon: 'Weapon', offhand: 'Off hand', helmet: 'Helmet', body: 'Body armour', gloves: 'Gloves', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring: 'Ring', ring1: 'Ring (left)', ring2: 'Ring (right)', flask: 'Flask', charm: 'Charm', jewel: 'Jewel' };
+  const SLOT_LABEL = { weapon: 'Weapon', offhand: 'Off hand', helmet: 'Helmet', body: 'Body armour', gloves: 'Gloves', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring: 'Ring', ring1: 'Ring (left)', ring2: 'Ring (right)', flask: 'Flask', lifeflask: 'Life flask', manaflask: 'Mana flask', charm: 'Charm', charm1: 'Charm 1', charm2: 'Charm 2', charm3: 'Charm 3', jewel: 'Jewel' };
+  const UTILITY = /^(lifeflask|manaflask|charm)$/;
   const CASTER = /wands|staves|sceptres|foci/;
   const WEAPON = /swords|axes|maces|daggers|claws|spears|flails|bows|crossbows|quarterstaves|staves|wands|sceptres|talismans|traps/;
 
@@ -60,16 +61,22 @@
           item.props[m[1].trim()] = m[2].trim();
           continue;
         }
-        if (/^(Sockets|Stack Size|Note|Place into|Right click|Can be|Unidentified)/i.test(l) || /^".*"$/.test(l)) continue;
+        if (/^(Sockets|Stack Size|Note|Place into|Right click|Can be|Can only hold|Used automatically|Unidentified)/i.test(l) || /^".*"$/.test(l)) continue;
         if (/^\{.*\}$/.test(l) || /^\(.*\)$/.test(l)) continue; // advanced copy: modifier headers and reminder text
         const tag = (l.match(/\((implicit|rune|enchant|crafted|fractured|desecrated)\)/i) || [])[1];
         item.mods.push({ text: clean(l), kind: tag ? tag.toLowerCase() : 'explicit', sec: si });
         kind = 'mods';
       }
     }
-    // Flavour text of uniques is the last section, made of words only.
+    // Flavour text of uniques: a section of plain sentences (no numbers, each ending with a full stop).
+    const flavour = new Set();
+    sections.forEach((sec, i) => { if (i > 1 && /unique/i.test(item.rarity) && sec.length && sec.every(l => !/\d/.test(l) && /[.!?"…]$/.test(l))) flavour.add(i); });
     const last = sections.length - 1;
-    if (/unique/i.test(item.rarity) && last > 1 && !sections[last].some(l => /\d/.test(l))) item.mods = item.mods.filter(m => m.sec !== last);
+    if (/unique/i.test(item.rarity) && last > 1 && !sections[last].some(l => /\d/.test(l))) flavour.add(last);
+    item.mods = item.mods.filter(m => !flavour.has(m.sec));
+    // Flasks and charms: the first section ("Recovers 120 Life over 3 Seconds", "Lasts 3 Seconds", charges) are properties.
+    if (UTILITY.test(item.slot)) for (const m of item.mods) if (m.sec === 1) m.kind = 'property';
+    item.mods = item.mods.filter(m => !/^Currently has \d+ Charges$/i.test(m.text));
     return item;
   }
 
@@ -201,7 +208,10 @@
       const label = ['str', 'dex', 'int'].filter(a => want.includes(a)).map(a => ({ str: 'Armour', dex: 'Evasion', int: 'Energy Shield' })[a]).join('/');
       if (!match) out.problems.push(`The build prefers ${label} body armour.`);
     }
-    const { wants, notes } = wantsFor(ctx.build || {}, ctx.phase, item.slot);
+    const { wants, notes } = UTILITY.test(item.slot) ? { wants: [], notes: { specific: false } } : wantsFor(ctx.build || {}, ctx.phase, item.slot);
+    // An item the build names (a unique in its gear notes) is flagged as recommended.
+    const gearText = [...((ctx.build || {}).gear || []).map(r => r.join(' ')), ...((ctx.phase || {}).gearNotes || [])].join(' ').toLowerCase();
+    out.recommended = !!(item.name && /unique/i.test(item.rarity) && gearText.includes(item.name.toLowerCase()));
     out.notesSpecific = notes.specific;
     for (const w of wants) {
       const hits = item.mods.filter(m => w.mod.test(m.text)).map(m => m.text);
@@ -210,9 +220,10 @@
       else out.missing.push(w.label);
     }
     const mine = itemStats(item);
-    const pick = worn.length > 1
+    const sameBase = item.slot === 'charm' ? worn.find(w => w.base === item.base) : null;
+    const pick = sameBase || (worn.length > 1
       ? worn.map(w => ({ w, score: score(itemStats(w)) })).sort((x, y) => x.score - y.score)[0].w
-      : worn[0];
+      : worn[0]);
     out.compareWith = pick || null;
     if (pick) {
       const theirs = itemStats(pick);
@@ -229,7 +240,7 @@
       for (const [k, label] of STATS) if (mine[k]) out.diffs.push({ key: k, label, new: mine[k], worn: null, delta: null });
       for (const [t, v] of Object.entries(mine.other || {})) out.diffs.push({ key: 'mod:' + t, label: otherLabel(t), new: v, worn: null, delta: null });
     }
-    out.verdict = out.problems.length ? 'no' : (out.missing.length > out.useful.length ? 'meh' : 'yes');
+    out.verdict = out.problems.length ? 'no' : out.recommended ? 'best' : UTILITY.test(item.slot) ? 'ok' : (out.missing.length > out.useful.length ? 'meh' : 'yes');
     return out;
   }
 
@@ -240,6 +251,6 @@
     return (s.life || 0) + (s.es || 0) / 2 + ((s.fire || 0) + (s.cold || 0) + (s.lightning || 0)) + (s.chaos || 0) * 1.5 + ((s.str || 0) + (s.dex || 0) + (s.int || 0)) / 2 + (s.dps || 0) / 2;
   }
 
-  const api = { parseItem, itemStats, checkItem, slotOf, wantsFor, SLOT_LABEL, STATS };
+  const api = { UTILITY, parseItem, itemStats, checkItem, slotOf, wantsFor, SLOT_LABEL, STATS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Items = api;
 })(typeof window !== 'undefined' ? window : this);

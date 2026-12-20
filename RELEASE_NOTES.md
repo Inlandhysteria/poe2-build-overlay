@@ -1,1 +1,3 @@
-- Next attribute node: when everything is covered for the next levels, the overlay now looks up to 20 levels ahead and suggests the attribute you will need first (with the level), instead of the class default.
+- Item tab: life flasks, mana flasks and charms can be compared too. Press "I wear this" on the ones in your belt (charms have three slots; a charm is compared with the worn one of the same type).
+- Flavour text of uniques and the "Right click / Used automatically" hints no longer show up as modifiers; "Currently has N charges" is ignored.
+- A unique that the build's gear notes name is marked "Recommended by the build". The bundled Cyclone Duelist build now lists Beira's Anguish (Dousing Charm) as best in slot.

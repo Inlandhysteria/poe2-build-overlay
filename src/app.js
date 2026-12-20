@@ -75,7 +75,7 @@ function render() {
 }
 
 const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString('en-US');
-function wornKeys(slot) { return slot === 'ring' ? ['ring1', 'ring2'] : [slot]; }
+function wornKeys(slot) { return slot === 'ring' ? ['ring1', 'ring2'] : slot === 'charm' ? ['charm1', 'charm2', 'charm3'] : [slot]; }
 function wornItems(slot) {
   const w = S.config.worn || {};
   return wornKeys(slot).map(k => w[k] ? I.parseItem(w[k]) : null).filter(Boolean);
@@ -86,7 +86,7 @@ function renderItem(rec) {
   if (ITEM) {
     const it = ITEM;
     const r = I.checkItem(it, { build: BUILD, phase: rec.now.phase, level: currentLevel(), attrs: S.config.attrs, weaponReduction: S.config.weaponReduction, worn: wornItems(it.slot) });
-    const V = { yes: ['ok', 'Good for the build'], meh: ['warn', 'Wearable, few stats the build wants'], no: ['bad', 'Not for you now'] }[r.verdict];
+    const V = { best: ['ok', 'Recommended by the build'], yes: ['ok', 'Good for the build'], ok: ['ok', 'Usable now'], meh: ['warn', 'Wearable, few stats the build wants'], no: ['bad', 'Not for you now'] }[r.verdict];
     html += `<div class="item-head"><div><b>${esc(it.name)}</b>${it.base && it.base !== it.name ? ` <span class="small">${esc(it.base)}</span>` : ''}
       <div class="small">${esc(it.itemClass)} · ${esc(it.rarity)}${it.itemLevel ? ' · item level ' + it.itemLevel : ''}${it.corrupted ? ' · corrupted' : ''}</div></div>
       <span class="verdict ${V[0]}">${V[1]}</span></div>`;
@@ -94,17 +94,18 @@ function renderItem(rec) {
     if (r.ok.length) html += `<div class="small ok">${r.ok.map(esc).join(' ')}</div>`;
     if (r.useful.length) html += '<h4>Stats the build wants</h4><ul>' + r.useful.map(u => `<li><b>${esc(u.label)}:</b> ${u.mods.map(esc).join(' · ')}</li>`).join('') + '</ul>';
     const usefulSet = new Set(r.useful.flatMap(u => u.mods));
-    if (it.mods.length) html += '<h4>All modifiers</h4><ul class="mods">' + it.mods.map(m => `<li class="${usefulSet.has(m.text) ? 'useful' : ''}">${esc(m.text)}${m.kind !== 'explicit' ? ` <span class="small">(${esc(m.kind)})</span>` : ''}</li>`).join('') + '</ul>';
+    if (it.mods.length) html += '<h4>All modifiers</h4><ul class="mods">' + it.mods.map(m => `<li class="${usefulSet.has(m.text) ? 'useful' : ''}">${esc(m.text)}${m.kind !== 'explicit' && m.kind !== 'property' ? ` <span class="small">(${esc(m.kind)})</span>` : ''}</li>`).join('') + '</ul>';
     if (r.missing.length) html += `<div class="kv"><b>Not on this item:</b> ${r.missing.map(esc).join(', ')}</div>`;
-    if (!r.useful.length && !r.missing.length) html += '<div class="small">The build has no gear notes for this kind of item.</div>';
+    if (!r.useful.length && !r.missing.length && !I.UTILITY.test(it.slot)) html += '<div class="small">The build has no gear notes for this kind of item.</div>';
     if (r.diffs.length) {
       const cmp = r.compareWith;
       html += cmp && cmp.text === it.text ? '<h4>This is the item you wear in this slot</h4>' : cmp ? `<h4>Compared with what you wear: ${esc(cmp.name)}</h4>` : `<h4>Item stats</h4><div class="small">Copy the item you wear in this slot and press <b>I wear this</b> to compare.</div>`;
       html += `<table class="cmp"><thead><tr><th></th><th>This</th>${cmp ? '<th>Worn</th><th>Change</th>' : ''}</tr></thead><tbody>` + r.diffs.map(d => `<tr><td>${esc(d.label)}</td><td>${fmt(d.new)}</td>${cmp ? `<td>${fmt(d.worn)}</td><td class="${d.delta > 0 ? 'ok' : d.delta < 0 ? 'bad' : ''}">${d.delta > 0 ? '+' : ''}${fmt(d.delta)}</td>` : ''}</tr>`).join('') + '</tbody></table>';
     }
-    if (it.slot !== 'other' && it.slot !== 'flask' && it.slot !== 'charm' && it.slot !== 'jewel') {
+    if (it.slot !== 'other' && it.slot !== 'jewel') {
       html += '<div class="row">' + (it.slot === 'ring'
         ? '<button data-wear="ring1">I wear this (left ring)</button><button data-wear="ring2">I wear this (right ring)</button>'
+        : it.slot === 'charm' ? [1, 2, 3].map(n => `<button data-wear="charm${n}">I wear this (charm ${n})</button>`).join('')
         : `<button data-wear="${it.slot}">I wear this (${esc(I.SLOT_LABEL[it.slot])})</button>`) + '<button data-clear-item="1">Clear</button></div>';
     } else html += '<div class="row"><button data-clear-item="1">Clear</button></div>';
   }
