@@ -105,10 +105,12 @@
         for (const a of ATTRS) push(a, b[a], `weapon: ${b.name}`);
       }
     }
-    if (opts.body !== false && build.body && data.body[build.body]) {
-      const b = bestBase(data.body[build.body], level);
+    const bodyType = (phase && phase.body && data.body[phase.body]) ? phase.body : build.body;
+    if (opts.body !== false && bodyType && data.body[bodyType]) {
+      const b = bestBase(data.body[bodyType], level);
       if (b) { gear.body = b; for (const a of ATTRS) push(a, b[a], `body armour: ${b.name}`); }
     }
+    gear.bodyType = bodyType; gear.bodyWhy = (phase && phase.body && phase.bodyWhy) || build.bodyWhy || null;
     return { level, phase, req: res, capacity: cap, gemLevels, gemReqs, gear };
   }
 

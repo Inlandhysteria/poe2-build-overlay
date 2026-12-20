@@ -249,16 +249,32 @@ function toBuild(raw, data, L) {
     const w = g && g.weapon ? g.weapon.split(',').map(s => s.trim()) : [];
     weapon = w.find(x => data.weapons[x]) || null;
   }
-  // Body armour type: from the gear notes, else the class's main attributes.
-  const gearText = raw.variants.map(v => v.eqNotes.join(' ')).join(' ').toLowerCase();
-  const has = (re) => re.test(gearText);
-  let body = null;
-  if (has(/armou?r\s*(\+|and|\/)\s*(energy shield|es)\b/)) body = 'strint';
-  else if (has(/armou?r\s*(\+|and|\/)\s*evasion/)) body = 'strdex';
-  else if (has(/evasion\s*(\+|and|\/)\s*(energy shield|es)\b/)) body = 'dexint';
-  else if (has(/\barmou?r base|armou?r pieces|body with armou?r/)) body = 'str';
-  else if (has(/evasion base|evasion pieces/)) body = 'dex';
-  else if (has(/energy shield base|es base/)) body = 'int';
+  // Body armour type: only from a sentence that recommends a base (body/chest/base/piece),
+  // never from a stat line such as "increased Armour and Energy Shield". Per phase when the phase says so.
+  const bodyOf = (notes) => {
+    const BODY_RE = [
+      [/armou?r\s*(\+|and|\/)\s*(energy shield|es)\b/, 'strint'],
+      [/armou?r\s*(\+|and|\/)\s*evasion/, 'strdex'],
+      [/evasion\s*(\+|and|\/)\s*(energy shield|es)\b/, 'dexint'],
+      [/\barmou?r (base|pieces?|body|chest)|body (armou?r )?with armou?r|pure armou?r/, 'str'],
+      [/\bevasion (base|pieces?|body|chest)|pure evasion/, 'dex'],
+      [/\b(energy shield|es) (base|pieces?|body|chest)|pure (energy shield|es)\b/, 'int'],
+    ];
+    const sentences = (notes || []).join('\n').split(/(?<=[.!?])\s+|\n+/);
+    for (const [re, body] of BODY_RE) for (const sen of sentences) {
+      const low = sen.toLowerCase(); const m = re.exec(low);
+      if (!m) continue;
+      if (!/\b(base|bases|body|chest|pieces?)\b/.test(low)) continue;
+      const before = low.slice(Math.max(0, m.index - 14), m.index);
+      if (/(increased|%|more|reduced|\+\d+|to)\s*$/.test(before)) continue;
+      return { body, why: sen.trim().slice(0, 160) };
+    }
+    return null;
+  };
+  const phaseBody = ordered.map(x => bodyOf(x.v.eqNotes));
+  phases.forEach((p, i) => { if (phaseBody[i]) { p.body = phaseBody[i].body; p.bodyWhy = phaseBody[i].why; } });
+  const found = phaseBody.find(Boolean);
+  let body = found ? found.body : null, bodyWhy = found ? found.why : null;
   if (!body) {
     const b = data.classes[cls];
     body = ['str', 'dex', 'int'].filter(a => b[a] >= 11).join('') || 'str';
@@ -285,7 +301,7 @@ function toBuild(raw, data, L) {
       name: raw.title || raw.url,
       source: raw.url,
       imported: new Date().toISOString().slice(0, 10),
-      class: cls, ascendancy: asc, weapon, body,
+      class: cls, ascendancy: asc, weapon, body, bodyWhy: bodyWhy || undefined,
       phases,
       gear: [],
       guide,

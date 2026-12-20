@@ -1,1 +1,2 @@
-- Importing the same build again always replaces it, even when the link has a trailing slash, a #section or extra parameters, and keeps your saved AI guide.
+- Body armour type: the Mobalytics import now takes it only from a sentence that recommends a base (for example "Armour/ES body armour"), not from stat lines such as "increased Armour and Energy Shield". It can change by phase, and the Gear tab shows the sentence it comes from, or says it was guessed from the class.
+- Import the build again to get the corrected type.

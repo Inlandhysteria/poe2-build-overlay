@@ -196,7 +196,11 @@ function renderGear(rec) {
   const r = rec.now;
   let html = '';
   if (r.gear.weapon) html += `<div class="kv"><b>Best ${esc(BUILD.weapon)} base you can wear:</b> ${esc(r.gear.weapon.name)} (${L.ATTRS.filter(a => r.gear.weapon[a]).map(a => a.toUpperCase() + ' ' + r.gear.weapon[a]).join(', ')})</div>`;
-  if (r.gear.body) html += `<div class="kv"><b>Best ${esc(BODY_LABEL[BUILD.body] || BUILD.body)} body armour:</b> ${esc(r.gear.body.name)} (${L.ATTRS.filter(a => r.gear.body[a]).map(a => a.toUpperCase() + ' ' + r.gear.body[a]).join(', ')})</div>`;
+  if (r.gear.body) {
+    const bt = r.gear.bodyType || BUILD.body;
+    html += `<div class="kv"><b>Best ${esc(BODY_LABEL[bt] || bt)} body armour:</b> ${esc(r.gear.body.name)} (${L.ATTRS.filter(a => r.gear.body[a]).map(a => a.toUpperCase() + ' ' + r.gear.body[a]).join(', ')})</div>`;
+    html += r.gear.bodyWhy ? `<div class="small">From the guide: "${esc(r.gear.bodyWhy)}"</div>` : (BUILD.imported ? `<div class="small">The guide does not name a body armour type: guessed from the class.</div>` : '');
+  }
   for (const [k, v] of BUILD.gear || []) html += `<div class="kv"><b>${esc(k)}:</b> ${rich(v)}</div>`;
   if ((r.phase.uniques || []).length) html += `<div class="kv"><b>Uniques named by the build (${esc(r.phase.label)}):</b><ul>${r.phase.uniques.map(u => `<li>${esc(I.SLOT_LABEL[u.slot] || u.slot)}: <b>${esc(u.name)}</b> <span class="small">(${esc(u.base)}${u.from === 'notes' ? ' · mentioned in the notes' : ''})</span></li>`).join('')}</ul><div class="small">Other slots: the build page shows example items; look for the stats in the notes.</div></div>`;
   if ((r.phase.charms || []).length) html += `<div class="kv"><b>Charms (${esc(r.phase.label)}):</b> ${r.phase.charms.map(esc).join(', ')}</div>`;
@@ -417,7 +421,8 @@ function renderPreview() {
 function readPreview() {
   const b = pendingImport.build;
   b.name = $('pv-name').value.trim() || b.name;
-  b.class = $('pv-class').value; b.weapon = $('pv-weapon').value || null; b.body = $('pv-body').value;
+  b.class = $('pv-class').value; b.weapon = $('pv-weapon').value || null;
+  if ($('pv-body').value !== b.body) { b.body = $('pv-body').value; delete b.bodyWhy; b.phases.forEach(p => { delete p.body; delete p.bodyWhy; }); }
   document.querySelectorAll('#imp-preview input[data-from]').forEach(el => { b.phases[+el.dataset.from].from = Math.max(1, Math.min(100, parseInt(el.value, 10) || 1)); });
   b.phases.sort((x, y) => x.from - y.from);
   b.phases.forEach((p, i) => { p.to = i + 1 < b.phases.length ? Math.max(p.from, b.phases[i + 1].from - 1) : 100; });
