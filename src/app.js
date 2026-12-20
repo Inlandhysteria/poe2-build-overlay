@@ -31,6 +31,7 @@ function bodyOptions() {
   return [...pref, ...all.filter(k => !pref.includes(k))].map(k => ({ k, label: BODY_LABEL[k] + (pref.includes(k) ? ' · suggested by the guide' : '') }));
 }
 function fillBodySelect(el) {
+  if (!BUILD) { el.innerHTML = ''; el.dataset.html = ''; return; }
   const cur = bodyType();
   const html = bodyOptions().map(o => `<option value="${o.k}"${o.k === cur ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
   if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
@@ -44,7 +45,12 @@ function classLine() {
 }
 
 function render() {
-  if (!BUILD) return;
+  document.body.classList.toggle('nobuild', !BUILD);
+  if (!BUILD) {
+    $('hdr-level').textContent = `Lv ${currentLevel()}`; $('hdr-phase').textContent = 'No build';
+    renderSettings(); renderBuilds();
+    return;
+  }
   const c = S.config, st = S.state;
   const lvl = currentLevel();
   document.body.classList.toggle('compact', !!c.compact);
@@ -442,7 +448,7 @@ function renderBuilds() {
   setHTML($('build-list'), BUILDS.map(b => `
     <div class="buildrow">
       <div class="bn"><div>${esc(b.name)}</div><div class="small">${b.bundled ? 'bundled' : 'imported ' + esc(b.imported || '')} · ${link('page', b.source)}${charOf(b.id) ? ' · character: <b>' + esc(charOf(b.id)) + '</b>' : ''}</div></div>
-      ${b.id === BUILD.id ? '<span class="tag core">ACTIVE</span>' : `<button data-use="${esc(b.id)}">Use</button>`}
+      ${BUILD && b.id === BUILD.id ? '<span class="tag core">ACTIVE</span>' : `<button data-use="${esc(b.id)}">Use</button>`}
       <button data-share="${esc(b.id)}" title="Save a file to send to a friend">Share</button>
       ${b.bundled ? '' : `<button data-del="${esc(b.id)}" title="Delete">🗑</button>`}
     </div>`).join(''));
@@ -590,6 +596,7 @@ function bind() {
   $('attr-table').addEventListener('change', e => { const a = e.target.dataset.attr; if (a) setAttrs({ [a]: Math.max(0, parseInt(e.target.value, 10) || 0) }); });
   $('attr-table').addEventListener('click', e => { const a = e.target.dataset.add; if (a) setAttrs({ [a]: (S.config.attrs[a] || 0) + 5 }); });
   for (const a of L.ATTRS) $('su-' + a).oninput = e => { e.target.dataset.touched = '1'; };
+  $('welcome-go').onclick = () => { if ($('builds').classList.contains('hidden')) showPanel('builds'); };
   $('su-ok').onclick = () => {
     const v = a => Math.max(0, parseInt($('su-' + a).value, 10) || 0);
     S.config.bodyChoice = $('su-body').value; window.overlay.setConfig({ bodyChoice: S.config.bodyChoice });

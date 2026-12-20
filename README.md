@@ -85,4 +85,4 @@ Imported builds get a guide computed from the page and the game data (weapon set
 
 ## Limits
 - Mobalytics' passive tree is an interactive image: follow it on the build page (link in Notes).
-- Imported builds only contain what the page shows; the curated Cyclone Duelist build also has a hand-written guide.
+- The overlay starts empty: import the build you play. Imported builds only contain what the page shows; when you import the Cyclone Duelist page (Ronarray), hand-written gear priorities and weapon sets are added to it.

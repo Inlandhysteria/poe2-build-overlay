@@ -27,7 +27,7 @@ const DEFAULTS = {
   bounds: null,
   normalHeight: 640,
   compact: false,
-  activeBuild: 'cyclone-duelist-build-leveling-starter',
+  activeBuild: null,
 };
 
 // Only one copy at a time: starting it again shows the running one.
@@ -45,7 +45,7 @@ process.on('uncaughtException', (e) => { noteError('main', e); console.error(e);
 let config = loadConfig();
 let win = null;
 let clickThrough = false;
-const state = { level: null, name: null, cls: null, areaLevel: null, areaId: null, logPath: null, logStatus: 'not found', session: null };
+const state = { others: new Set(), level: null, name: null, cls: null, areaLevel: null, areaId: null, logPath: null, logStatus: 'not found', session: null };
 state.session = Logic.newSession(Date.now(), null);
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const updater = Updater.create({ version: VERSION, onChange: (u) => send('update', u) });
@@ -60,33 +60,39 @@ function saveConfig() {
   catch (e) { console.error('config', e); }
 }
 
-// ---- Build library: bundled builds + builds imported by the user ----
-let buildsCache = null;
+// ---- Build library: only the builds the user imported. The files in builds/ are not builds to use:
+// they hold hand-written extras (gear priorities, weapon sets, body options) that are added to an
+// imported build with the same page link.
+let buildsCache = null, curatedCache = null;
+const CURATED_KEYS = ['gearSlots', 'gearTips', 'bodyOptions', 'bodyHint', 'weaponSets'];
+const normUrl = (u) => String(u || '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
+function readDir(dir) {
+  const out = {};
+  let files = [];
+  try { files = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch { return out; }
+  for (const f of files) {
+    try { const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); if (b && b.id && b.phases) out[b.id] = { ...b, file: path.join(dir, f) }; }
+    catch (e) { console.error('build', f, e.message); }
+  }
+  return out;
+}
+function curatedFor(b) {
+  if (!curatedCache) curatedCache = Object.values(readDir(path.join(ROOT, 'builds'))).filter(x => x.curated);
+  return curatedCache.find(c => c.id === b.id || (b.source && normUrl(c.source) === normUrl(b.source))) || null;
+}
 function readBuilds() {
   if (buildsCache) return buildsCache;
-  const out = {};
-  const load = (dir, bundled) => {
-    let files = [];
-    try { files = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch { return; }
-    for (const f of files) {
-      try { const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); if (b && b.id && b.phases) out[b.id] = { ...b, bundled, file: path.join(dir, f) }; }
-      catch (e) { console.error('build', f, e.message); }
-    }
-  };
-  load(path.join(ROOT, 'builds'), true);
-  const bundled = { ...out };
-  load(USER_BUILDS(), false);
-  // A re-imported copy of a curated build keeps the hand-written gear priorities and body options.
-  for (const [id, b] of Object.entries(out)) {
-    const base = bundled[id];
-    if (b.bundled || !base || !base.curated) continue;
-    for (const k of ['gearSlots', 'gearTips', 'bodyOptions', 'bodyHint', 'weaponSets']) if (base[k]) b[k] = base[k];
+  const out = readDir(USER_BUILDS());
+  for (const b of Object.values(out)) {
+    b.bundled = false;
+    const c = curatedFor(b);
+    if (c) for (const k of CURATED_KEYS) if (c[k]) b[k] = c[k];
   }
   buildsCache = out;
   return out;
 }
 function activeBuild(builds) {
-  return builds[config.activeBuild] || Object.values(builds)[0];
+  return builds[config.activeBuild] || Object.values(builds)[0] || null;
 }
 
 // ---- Finding Client.txt (Steam, extra Steam libraries, standalone client) ----
@@ -151,11 +157,17 @@ function handleEvent(ev, live) {
     if (state.session.startLevel == null && state.level) state.session.startLevel = state.level;
     Logic.sessionUpdate(state.session, ev, config.character || state.name);
   }
+  if (ev.type === 'player') { state.others.add(ev.name); return; }
   if (ev.type === 'level') {
+    // Party members' level-ups are in the log too: a name seen joining or leaving the area is
+    // another player and is never followed.
+    if (state.others.has(ev.name)) return;
     // A character linked to another build levelled up: switch to that build.
     const other = live && Logic.buildForCharacter(config, ev.name);
     if (other && readBuilds()[other]) { useBuild(other); send('build-switched', { id: other, name: ev.name }); }
     if (config.character && ev.name !== config.character) return;
+    // The first character seen live is yours: remember it, so another player is never picked up later.
+    if (live && !config.character) { config.character = ev.name; saveConfig(); }
     const prev = state.name === ev.name ? state.level : null;
     state.level = ev.level; state.name = ev.name; state.cls = ev.cls;
     if (live) send('levelup', { from: prev, to: ev.level, name: ev.name, cls: ev.cls });
@@ -192,7 +204,11 @@ async function startWatcher() {
     try { await fh.read(buf, 0, buf.length, start); } finally { await fh.close(); }
     if (token !== watchToken) return; // restarted meanwhile
     watcher.path = p;
-    processText(buf.toString('utf8'), false);
+    const text = buf.toString('utf8');
+    // Other players first (their join/leave lines can come after their level-ups), then the history.
+    for (const line of text.split(/\r?\n/)) { const ev = Logic.parseLine(line); if (ev && ev.type === 'player') state.others.add(ev.name); }
+    processText(text, false);
+    if (!config.character && state.name) { config.character = state.name; saveConfig(); }
     watcher.partial = '';
     watcher.offset = size;
     state.logStatus = 'connected';
@@ -452,7 +468,10 @@ ipcMain.handle('delete-build', (_e, id) => {
   if (!b || b.bundled) return false;
   fs.unlinkSync(b.file);
   buildsCache = null;
-  if (config.activeBuild === id) useBuild(DEFAULTS.activeBuild);
+  if (config.activeBuild === id) {
+    const next = Object.keys(readBuilds())[0];
+    if (next) useBuild(next); else { config.activeBuild = null; saveConfig(); }
+  }
   if (config.profiles && config.profiles[id]) { delete config.profiles[id]; saveConfig(); }
   pushState();
   return true;

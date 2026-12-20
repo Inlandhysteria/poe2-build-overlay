@@ -172,7 +172,21 @@ const TRADE_WEAPON = {
 function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
 // Level range from a tab label / description: "Lvl 1-23", "Level 46-65", "70+".
-function levelRange(label, notes) {
+// Acts: "Act 1", "Act 2-3", "Acts 1 to 3", "Act I" use the act's area levels from the game data.
+const ACT_ROMAN = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+function actRange(label, acts) {
+  if (!acts) return null;
+  const n = (x) => /^\d+$/.test(x) ? +x : ACT_ROMAN[String(x).toUpperCase()];
+  const m = label.match(/\bacts?\s*(\d|i{1,3}|iv|vi?)\b(?:\s*(?:-|–|to|&|and|\+)\s*(?:act\s*)?(\d|i{1,3}|iv|vi?)\b)?/i);
+  if (!m) return null;
+  const a = acts[n(m[1])], b = acts[n(m[2] || m[1])];
+  if (!a || !b) return null;
+  return { from: a[0], to: b[1] };
+}
+function levelRange(label, notes, acts) {
+  const act = actRange(label, acts);
+  if (act) return act;
+  if (/\bcampaign\b/i.test(label) && acts && !/\d/.test(label)) { const k = Object.keys(acts).map(Number); return { from: 1, to: acts[Math.max(...k)][1] }; }
   const m = label.match(/(\d{1,3})\s*[-–]\s*(\d{1,3})/);
   if (m && !/act/i.test(label)) return { from: +m[1], to: +m[2] };
   const plus = (label + ' ' + (notes || []).join(' ')).match(/(\d{2,3})\s*\+|level\s*(\d{2,3})\s*\+/i);
@@ -236,7 +250,7 @@ function toBuild(raw, data, L) {
   }
   if (!cls) cls = Object.keys(data.classes).find(n => links.includes(slug(n))) || 'Duelist';
 
-  const ordered = raw.variants.map((v, i) => ({ v, i, r: levelRange(v.label, v.varNotes) }));
+  const ordered = raw.variants.map((v, i) => ({ v, i, r: levelRange(v.label, v.varNotes, data.acts) }));
   const rank = (x) => x.r.from != null ? x.r.from : /early/i.test(x.v.label) ? 1000 : /late/i.test(x.v.label) ? 3000 : /end ?game/i.test(x.v.label) ? 2000 : 500 + x.i;
   ordered.sort((a, b) => rank(a) - rank(b));
   const phases = [];

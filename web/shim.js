@@ -6,10 +6,11 @@
   const DEFAULTS = {
     logPath: '', character: '', manualLevel: null, attrs: { str: 11, dex: 11, int: 7 }, attrsConfirmed: false,
     maxGemLevel: 20, lookahead: 5, weapon: true, body: true, weaponReduction: 0, includeUtility: false,
-    compact: false, activeBuild: 'cyclone-duelist-build-leveling-starter',
+    compact: false, activeBuild: null,
   };
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   let config = { ...DEFAULTS, ...load(CFG, {}) };
+  const others = new Set();
   const state = { level: null, name: null, cls: null, logPath: null, areaLevel: null, areaId: null, session: null, logStatus: canReadFiles() ? 'not connected: press Browse and pick Client.txt' : 'not loaded: press Browse and pick Client.txt (this browser reads it once; Chrome/Edge follow it live)' };
   const listeners = { state: [], levelup: [], switched: [] };
   const emit = (ch, p) => listeners[ch].forEach(f => f(p));
@@ -37,11 +38,14 @@
     return bundled;
   }
   async function allBuilds() {
-    const out = { ...(await loadBundled()) };
+    // Only the builds the user imported. Bundled files only add hand-written extras to the same page.
+    const cur = Object.values(await loadBundled()).filter(b => b.curated);
+    const norm = (u) => String(u || '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
     const CURATED = ['gearSlots', 'gearTips', 'bodyOptions', 'bodyHint', 'weaponSets'];
+    const out = {};
     for (const b of Object.values(load(UB, {}))) {
-      const base = out[b.id];
-      const extra = base && base.curated ? Object.fromEntries(CURATED.filter(k => base[k]).map(k => [k, base[k]])) : {};
+      const base = cur.find(c => c.id === b.id || (b.source && norm(c.source) === norm(b.source)));
+      const extra = base ? Object.fromEntries(CURATED.filter(k => base[k]).map(k => [k, base[k]])) : {};
       out[b.id] = { ...b, ...extra, bundled: false };
     }
     return out;
@@ -52,6 +56,8 @@
   function processText(text, live) {
     const lines = (partial + text).split(/\r?\n/);
     partial = lines.pop();
+    // Other players (party members' level-ups are in the log too) are never followed.
+    for (const line of lines) { const e = window.Logic.parseLine(line); if (e && e.type === 'player') others.add(e.name); }
     for (const line of lines) {
       const ev = window.Logic.parseLine(line);
       if (!ev) continue;
@@ -61,12 +67,13 @@
         window.Logic.sessionUpdate(state.session, ev, config.character || state.name);
       }
       if (ev.type === 'area') { state.areaLevel = ev.areaLevel; state.areaId = ev.areaId; continue; }
-      if (ev.type !== 'level') continue;
+      if (ev.type !== 'level' || others.has(ev.name)) continue;
       const other = live && window.Logic.buildForCharacter(config, ev.name);
       if (other) { useBuild(other).then(() => listeners.switched.forEach(f => f({ id: other, name: ev.name }))); }
       if (config.character && ev.name !== config.character && !other) continue;
       const prev = state.name === ev.name ? state.level : null;
       state.level = ev.level; state.name = ev.name; state.cls = ev.cls;
+      if (live && !config.character) { config.character = ev.name; save(); }
       if (live) emit('levelup', { from: prev, to: ev.level, name: ev.name, cls: ev.cls });
     }
   }
@@ -168,7 +175,7 @@
   window.overlay = {
     getData: async () => {
       const builds = await allBuilds();
-      const active = builds[config.activeBuild] || Object.values(builds)[0];
+      const active = builds[config.activeBuild] || Object.values(builds)[0] || null;
       return { build: active, gamedata, version: 'web', builds: Object.values(builds).map(b => ({ id: b.id, name: b.name, source: b.source, bundled: b.bundled, imported: b.imported })) };
     },
     setConfig: (patch) => {
@@ -202,7 +209,10 @@
     deleteBuild: async (id) => {
       const all = load(UB, {}); if (!all[id]) return false;
       delete all[id]; localStorage.setItem(UB, JSON.stringify(all));
-      if (config.activeBuild === id) await useBuild(DEFAULTS.activeBuild);
+      if (config.activeBuild === id) {
+        const next = Object.keys(await allBuilds())[0];
+        if (next) await useBuild(next); else { config.activeBuild = null; save(); push(); }
+      }
       if (config.profiles && config.profiles[id]) { delete config.profiles[id]; save(); }
       return true;
     },

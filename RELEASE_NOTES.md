@@ -1,3 +1,3 @@
-- Gear tab: weapon sets II and III now always show what goes in the main hand and in the off hand (for example Dagger + Buckler, or Greentusk + One Hand Sword), worked out from the weapons the set's skills need, for every class.
-- Fixed: weapon sets written as "Set II" on Mobalytics were not read by the import, so sets II and III could be missing from imported builds. Import the build again to get them.
-- The Duelist build's hand-written gear and weapon sets now always apply to your re-imported copy too.
+- The overlay starts empty: no build is preinstalled any more. On first start it asks you to import your build (Mobalytics, Path of Building or a friend's file). Builds you already imported stay.
+- Your character only: level-ups of other players in your party (they are written in the same log) are ignored. The first character seen is remembered; change it in Settings if needed.
+- Mobalytics builds split by act ("Act 1", "Act 2-3", ...) are imported with the level range of each act, taken from the game's area levels.

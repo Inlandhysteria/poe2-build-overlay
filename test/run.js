@@ -197,3 +197,20 @@ console.log('charms OK');
   assert.ok(lb.gear.body && lb.gear.body.int > 0, 'body choice used');
   console.log('gear OK');
 }
+
+// Acts as phases, other players in the log
+{
+  const Imp = require('../src/importer.js');
+  const acts = data.acts;
+  assert.deepStrictEqual(Imp.levelRange('Act 1', [], acts), { from: 1, to: acts['1'][1] });
+  assert.deepStrictEqual(Imp.levelRange('Act 2-3', [], acts), { from: acts['2'][0], to: acts['3'][1] });
+  assert.deepStrictEqual(Imp.levelRange('Acts 1 to 3', [], acts), { from: 1, to: acts['3'][1] });
+  assert.deepStrictEqual(Imp.levelRange('Lvl 23-46', [], acts), { from: 23, to: 46 });
+  const raw = { url: 'https://mobalytics.gg/poe-2/builds/x', title: 'Chaos Dot Lich', classLinks: [], variants: ['Endgame', 'Act 3', 'Act 1', 'Act 2'].map(label => ({ label, cards: [{ gem: 'Essence Drain', supports: [] }], skillNotes: [], varNotes: [], eqNotes: [], trade: [], eqItems: [] })) };
+  const b = Imp.toBuild(raw, data, L).build;
+  assert.deepStrictEqual(b.phases.map(p => p.label), ['Act 1', 'Act 2', 'Act 3', 'Endgame']);
+  assert.strictEqual(b.phases[1].from, acts['2'][0]);
+  assert.strictEqual(b.class, 'Witch');
+  assert.deepStrictEqual(noTime(L.parseLine('2026/12/20 20:01:02 1 a [INFO Client 5] : FriendChar has joined the area.')), { type: 'player', name: 'FriendChar' });
+  console.log('acts OK');
+}

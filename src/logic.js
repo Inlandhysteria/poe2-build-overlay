@@ -273,6 +273,7 @@
   const AREA_RE = /Generating level (\d+) area "([^"]+)"/;
   const TIME_RE = /^(\d{4})\/(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d)/;
   const DEATH_RE = /\] : (\S+) has been slain\.?\s*$/;
+  const PLAYER_RE = /\] : (\S+) has (?:joined|left) the area\.?\s*$/;
   function lineTime(line) {
     const t = TIME_RE.exec(line);
     return t ? new Date(+t[1], +t[2] - 1, +t[3], +t[4], +t[5], +t[6]).getTime() : null;
@@ -287,6 +288,8 @@
     if (m) return { type: 'area', areaLevel: parseInt(m[1], 10), areaId: m[2], time: lineTime(line) };
     m = DEATH_RE.exec(line);
     if (m) return { type: 'death', name: m[1], time: lineTime(line) };
+    m = PLAYER_RE.exec(line);
+    if (m) return { type: 'player', name: m[1], time: lineTime(line) };
     return null;
   }
 
